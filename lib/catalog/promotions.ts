@@ -387,6 +387,8 @@ export function applyPromotionRulesToProduct(
         ruleName: best.rule.name,
         discountType: best.rule.discountType,
         discountValue: best.rule.discountValue,
+        startAt: best.rule.startAt,
+        endAt: best.rule.endAt,
       },
     },
   };

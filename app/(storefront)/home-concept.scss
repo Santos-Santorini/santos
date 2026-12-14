@@ -1,0 +1,449 @@
+/* ==========================================================================
+   Homepage concept — header + hero (+ the "Izdvojeno" tiles right below).
+   Matches the "Concept: same sections, redesigned" mockup from the design
+   audit. Loaded after santos-lux.scss and scoped to the landing page only, so
+   every other storefront route keeps its current header.
+   ========================================================================== */
+
+$concept-ink: #1c1a17;
+$concept-paper: #f6f3ee;
+$concept-sand: #e6d2bb;
+// The site's own typefaces, as configured in admin (Fonts).
+$concept-display: var(--font-display), serif;
+$concept-text: var(--font-montserrat), sans-serif;
+$concept-gutter: clamp(20px, 4vw, 48px);
+
+/* ---------- Announcement bar ------------------------------------------- */
+
+.ss-lux:has(.ss-home-page) #ss-announcement-bar {
+  background-color: $concept-ink !important;
+  color: #e9e3d8 !important;
+  font-family: $concept-text;
+  font-size: 13px !important;
+  letter-spacing: 0.04em !important;
+  text-transform: none !important;
+  padding: 10px 0 !important;
+}
+
+/* ---------- Header ------------------------------------------------------ */
+
+.ss-lux #header.ss-header-home-floating {
+  font-family: $concept-text;
+  padding-inline: 0 !important;
+
+  /* Sits right under the announcement bar until the visitor scrolls, then
+     the scrolled rule below pins it to the top of the viewport. */
+  &:not(.ss-header-scrolled) {
+    position: absolute !important;
+    top: var(--ss-concept-bar-h, 36px) !important;
+    background: transparent !important;
+  }
+
+  > .container {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding-inline: $concept-gutter !important;
+  }
+
+  .header-desk {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    min-height: 0;
+    padding-block: 22px !important;
+  }
+
+  .logo {
+    margin: 0;
+    flex: 0 0 auto;
+  }
+
+
+  .navigation {
+    flex: 1 1 auto;
+    display: flex;
+    justify-content: center;
+  }
+
+  .navigation__list {
+    gap: 26px !important;
+    margin: 0;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .navigation__item {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .navigation__link,
+  .ss-concept-tools__link,
+  .ss-concept-tools .ss-lang-switch__button {
+    font-family: $concept-text;
+    font-size: 14px !important;
+    font-weight: 400 !important;
+    letter-spacing: 0.04em !important;
+    text-transform: none !important;
+    color: #fff;
+    line-height: 1.2;
+    padding: 0 !important;
+    background: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    text-decoration: none;
+  }
+
+  .navigation__link::after,
+  .navigation__link::before {
+    display: none !important;
+  }
+
+  .navigation__link.is-active,
+  .navigation__item.is-active .navigation__link {
+    color: #fff !important;
+  }
+
+  .navigation__link:hover,
+  .ss-concept-tools__link:hover,
+  .ss-concept-tools .ss-lang-switch__button:hover {
+    color: $concept-sand;
+  }
+
+  .ss-concept-tools {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex: 0 0 auto;
+  }
+
+  .ss-concept-tools .ss-lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 0;
+    padding: 0;
+    background: none;
+    border: 0;
+  }
+
+  .ss-concept-tools .ss-lang-switch__button {
+    min-width: 0;
+    height: auto;
+    border-radius: 0 !important;
+    opacity: 1;
+  }
+
+  .ss-concept-tools .ss-lang-switch__button + .ss-lang-switch__button::before {
+    content: "/";
+    margin: 0 0.3em;
+    color: currentColor;
+  }
+
+  .ss-concept-tools .ss-lang-switch__button:not(.is-active) {
+    color: rgba(255, 255, 255, 0.72);
+  }
+
+  .ss-concept-tools .ss-cart-trigger-btn {
+    width: auto;
+    height: auto;
+    min-width: 0;
+  }
+
+  /* Scrolled: the header turns into a solid ink bar, text stays light. */
+  &.ss-header-scrolled {
+    background: rgba(28, 26, 23, 0.94) !important;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+
+    .header-desk {
+      padding-block: 16px !important;
+    }
+
+    .navigation__link,
+    .ss-concept-tools__link,
+    .ss-concept-tools .ss-lang-switch__button.is-active {
+      color: #fff !important;
+    }
+  }
+}
+
+/* ---------- Hero -------------------------------------------------------- */
+
+.ss-lux #ss-home-hero.ss-concept-hero {
+  position: relative;
+
+  /* Height of what sits above the hero in normal flow. The desktop header is
+     absolute and overlays the hero, so only the announcement bar counts; on
+     phones the mobile header is in flow and adds to it. Measured, not guessed:
+     the hero's top edge is 38px on desktop and 98px at 767px and below. */
+  --ss-hero-offset: 38px;
+
+  /* Full screen, always. min(92svh, 920px) was never a whole screen — 92% on a
+     laptop, and the 920px cap left only 64% of a tall monitor, so the video
+     stopped short and the next section pushed into the fold. Subtracting the
+     offset makes the hero end exactly at the bottom edge: the video owns every
+     pixel below the bar, and none of it is wasted under the fold.
+
+     dvh rather than svh or lvh because it tracks the visible area as mobile
+     browser chrome collapses — the one unit under which the video stays 100%
+     of what the visitor can actually see. vh first, as the fallback for
+     browsers without dvh. */
+  height: calc(100vh - var(--ss-hero-offset));
+  height: calc(100dvh - var(--ss-hero-offset));
+
+  /* storefront-base.scss sets `.ss-home18-hero { min-height: 100svh }`, and the
+     hero carries that class too. Left alone it clamps the hero back up to a
+     whole viewport and the subtraction above does nothing, which is exactly
+     what it was doing: the bottom edge landed 38px under the fold. Height is
+     the single source of truth here. */
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #2a2723;
+  color: #fff;
+  font-family: $concept-text;
+
+  .ss-home18-hero__poster {
+    filter: none;
+    transform: none;
+  }
+
+  .ss-concept-hero__shade {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(
+      180deg,
+      rgba(15, 13, 11, 0.55) 0%,
+      rgba(15, 13, 11, 0) 28%,
+      rgba(15, 13, 11, 0) 45%,
+      rgba(15, 13, 11, 0.78) 100%
+    );
+  }
+
+  .ss-concept-hero__bottom {
+    position: absolute;
+    z-index: 2;
+    left: $concept-gutter;
+    right: $concept-gutter;
+    bottom: clamp(32px, 6vw, 72px);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 32px;
+    flex-wrap: wrap;
+  }
+
+  .ss-concept-hero__intro {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    max-width: 760px;
+  }
+
+  .ss-concept-hero__eyebrow {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 400;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: $concept-sand;
+  }
+
+  .ss-concept-hero__title {
+    margin: 0;
+    font-family: $concept-display !important;
+    font-weight: 500 !important;
+    font-size: clamp(56px, 9vw, 132px);
+    line-height: 0.92;
+    letter-spacing: 0;
+    text-transform: none;
+    color: #fff;
+    text-wrap: balance;
+  }
+
+  .ss-concept-hero__subtitle {
+    margin: 0;
+    max-width: 520px;
+    font-size: clamp(16px, 1.5vw, 19px);
+    line-height: 1.55;
+    color: #ece6dc;
+  }
+
+  .ss-concept-hero__cta {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .ss-concept-hero__scroll {
+    font-size: 12px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: $concept-sand;
+    text-decoration: none;
+  }
+}
+
+.ss-concept-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 17px 32px;
+  border-radius: 0;
+  font-family: $concept-text;
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  text-decoration: none;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+
+  &--solid {
+    background: $concept-paper;
+    color: $concept-ink !important;
+    border: 1px solid $concept-paper;
+
+    &:hover {
+      background: #fff;
+    }
+  }
+
+  &--ghost {
+    background: transparent;
+    color: $concept-paper !important;
+    border: 1px solid $concept-paper;
+
+    &:hover {
+      background: $concept-paper;
+      color: $concept-ink !important;
+    }
+  }
+}
+
+/* ---------- "Izdvojeno" tiles under the hero ---------------------------- */
+
+.ss-lux .ss-concept-featured {
+  position: relative;
+  z-index: 1;
+  padding: clamp(40px, 6vw, 60px) $concept-gutter clamp(16px, 2vw, 24px);
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  background: #fbf9f5;
+  color: $concept-ink;
+  font-family: $concept-text;
+
+  .ss-concept-featured__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  /* Matches the .section-title run further down the page — same family and
+     size already, but this one sat at 500 weight with no tracking, which read
+     as a lighter, wider heading than every section under it. */
+  .ss-concept-featured__title {
+    margin: 0;
+    font-family: $concept-display !important;
+    font-weight: 600 !important;
+    font-size: clamp(28px, 3.4vw, 40px);
+    line-height: 1.12;
+    letter-spacing: -0.02em;
+    text-transform: none;
+    color: $concept-ink;
+  }
+
+  .ss-concept-featured__all {
+    font-size: 14px;
+    color: $concept-ink;
+  }
+
+  .ss-concept-featured__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+  }
+
+  .ss-concept-tile {
+    position: relative;
+    display: block;
+    aspect-ratio: 3 / 4;
+    overflow: hidden;
+    background: #ddd6ca;
+    color: #fff;
+    text-decoration: none;
+  }
+
+  .ss-concept-tile__image {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.6s ease;
+  }
+
+  .ss-concept-tile:hover .ss-concept-tile__image {
+    transform: scale(1.03);
+  }
+
+  .ss-concept-tile__caption {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 22px;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    background: linear-gradient(transparent, rgba(20, 18, 15, 0.78));
+  }
+
+  .ss-concept-tile__title {
+    font-family: $concept-display !important;
+    font-size: 30px;
+    line-height: 1.05;
+  }
+
+  .ss-concept-tile__cta {
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    white-space: nowrap;
+  }
+}
+
+/* ---------- Small screens ---------------------------------------------- */
+
+@media (max-width: 767.98px) {
+  .ss-lux #ss-home-hero.ss-concept-hero {
+    /* The mobile header is in flow here, unlike the desktop one, so it adds to
+       the bar above the hero. Only the offset changes — the full-screen height
+       itself stays in the base rule. */
+    --ss-hero-offset: 98px;
+
+    .ss-concept-hero__scroll {
+      display: none;
+    }
+
+    .ss-concept-btn {
+      padding: 15px 24px;
+    }
+  }
+
+  .ss-lux .ss-concept-featured {
+    padding-top: 36px;
+
+    .ss-concept-featured__title {
+      font-size: 28px;
+    }
+  }
+}

@@ -7,117 +7,80 @@ type Props = {
   eyebrow: string;
   titleLine1: string;
   titleLine2: string;
+  subtitle?: string;
   primaryLabel: string;
   primaryHref: string;
-  secondaryLabel: string;
-  secondaryHref: string;
+  secondaryLabel?: string;
+  secondaryHref?: string;
 };
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
 const prefetchIfWebShop = (href: string) => href.includes("/web-shop");
 
+const item = (y: number, duration = 0.6) => ({
+  hidden: { opacity: 0, y },
+  visible: { opacity: 1, y: 0, transition: { duration, ease } },
+});
+
 export default function HomeHeroIntroMotion({
   eyebrow,
   titleLine1,
   titleLine2,
+  subtitle,
   primaryLabel,
   primaryHref,
   secondaryLabel,
   secondaryHref,
 }: Props) {
   const prefersReduced = useReducedMotion();
+  const title = [titleLine1, titleLine2].map((line) => line.trim()).filter(Boolean);
 
-  if (prefersReduced) {
-    return (
-      <div className="ss-home18-hero__intro text-white" data-hero-intro>
-        <p className="fw-semi-bold mb-0 ss-home18-hero__eyebrow text-uppercase">{eyebrow}</p>
-        <span className="ss-hero-gold-line" aria-hidden="true" />
-        {/* The home page had no h1 at all — the hero headline is its primary topic. */}
-        <h1 className="hero-display fw-semi-bold lh-1 mb-5 text-white">
-          {titleLine1}
-          <br />
-          {titleLine2}
-        </h1>
-        <div className="d-flex align-items-center gap-3 flex-wrap ss-home18-hero__cta">
-          <Link
-            href={primaryHref}
-            prefetch={prefetchIfWebShop(primaryHref)}
-            className="btn border-0 fw-semi-bold text-uppercase px-5 ss-cta-btn"
-          >
-            {primaryLabel}
+  const children = (
+    <>
+      {eyebrow ? (
+        <m.p className="ss-concept-hero__eyebrow" variants={item(12)}>
+          {eyebrow}
+        </m.p>
+      ) : null}
+      {/* The hero headline is the page's only h1. */}
+      <m.h1 className="ss-concept-hero__title" variants={item(36, 0.88)}>
+        {title.map((line, index) => (
+          <span key={index} className="d-block">
+            {line}
+          </span>
+        ))}
+      </m.h1>
+      {subtitle ? (
+        <m.p className="ss-concept-hero__subtitle" variants={item(16)}>
+          {subtitle}
+        </m.p>
+      ) : null}
+      <m.div className="ss-concept-hero__cta" variants={item(18)}>
+        <Link href={primaryHref} prefetch={prefetchIfWebShop(primaryHref)} className="ss-concept-btn ss-concept-btn--solid">
+          {primaryLabel}
+        </Link>
+        {secondaryLabel && secondaryHref ? (
+          <Link href={secondaryHref} prefetch={false} className="ss-concept-btn ss-concept-btn--ghost">
+            {secondaryLabel}
           </Link>
-        </div>
-      </div>
-    );
-  }
+        ) : null}
+      </m.div>
+    </>
+  );
 
   return (
     <m.div
-      className="ss-home18-hero__intro text-white"
+      className="ss-concept-hero__intro"
       data-hero-intro
-      initial="hidden"
+      initial={prefersReduced ? false : "hidden"}
       animate="visible"
       variants={{
         hidden: {},
         visible: { transition: { staggerChildren: 0.13, delayChildren: 0.1 } },
       }}
     >
-      <m.p
-        className="fw-semi-bold mb-0 ss-home18-hero__eyebrow text-uppercase"
-        variants={{
-          hidden: { opacity: 0, y: 12 },
-          visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease } },
-        }}
-      >
-        {eyebrow}
-      </m.p>
-
-      {/* Zlatna dekorativna linija */}
-      <m.span
-        className="ss-hero-gold-line"
-        aria-hidden="true"
-        variants={{
-          hidden: { scaleX: 0, opacity: 0 },
-          visible: { scaleX: 1, opacity: 1, transition: { duration: 0.7, ease, delay: 0.05 } },
-        }}
-        style={{ transformOrigin: "left" }}
-      />
-
-      <m.h1
-        className="hero-display fw-semi-bold lh-1 mb-5 text-white"
-        variants={{
-          hidden: { opacity: 0, y: 36 },
-          visible: { opacity: 1, y: 0, transition: { duration: 0.88, ease } },
-        }}
-      >
-        {titleLine1}
-        <br />
-        {titleLine2}
-      </m.h1>
-
-      <m.div
-        className="d-flex align-items-center gap-3 flex-wrap ss-home18-hero__cta"
-        variants={{
-          hidden: { opacity: 0, y: 18 },
-          visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease } },
-        }}
-      >
-        <m.span
-          className="d-inline-flex"
-          whileHover={{ y: -2 }}
-          whileTap={{ scale: 0.97 }}
-          transition={{ duration: 0.22 }}
-        >
-          <Link
-            href={primaryHref}
-            prefetch={prefetchIfWebShop(primaryHref)}
-            className="btn border-0 fw-semi-bold text-uppercase px-5 ss-cta-btn"
-          >
-            {primaryLabel}
-          </Link>
-        </m.span>
-      </m.div>
+      {children}
     </m.div>
   );
 }

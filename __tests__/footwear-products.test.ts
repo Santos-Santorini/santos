@@ -17,6 +17,7 @@ import { describe, expect, it } from "vitest";
 import {
   EMPTY_SHOE_SPEC,
   normalizeShoeSpec,
+  resolveSizeAttributeAfterSave,
   shoeMaterialSummary,
   shoeSizeLabels,
   shoeSpecToSizeGuideTable,
@@ -160,5 +161,44 @@ describe("isFootwearProduct", () => {
     };
     expect(isFootwearProduct(uniform)).toBe(false);
     expect(isBusinessUniformProduct(uniform)).toBe(true);
+  });
+});
+
+/**
+ * `attributes.size` is the single place the storefront reads sizes from. For
+ * clothing it belongs to the mOffice import (one row per size); only a real shoe
+ * ladder may take it over. The admin editor sends `shoe: null` on every
+ * non-footwear save, and mirroring that empty ladder used to blank the garment
+ * sizes — which dropped the product out of its own size picker and made the
+ * detail page price an undiscounted sibling, hiding its active promotion.
+ */
+describe("resolveSizeAttributeAfterSave", () => {
+  const ladder = normalizeShoeSpec({ sizes: [{ size: "42", insoleCm: "27", stock: 1 }] });
+
+  it("leaves garment sizes alone when a non-footwear save sends shoe: null", () => {
+    expect(resolveSizeAttributeAfterSave({ size: ["50"] }, null, false)).toEqual({ size: ["50"] });
+  });
+
+  it("leaves attributes untouched when the save does not mention shoe at all", () => {
+    expect(resolveSizeAttributeAfterSave({ size: ["50"] }, undefined, false)).toEqual({ size: ["50"] });
+  });
+
+  it("mirrors a real shoe ladder into attributes.size", () => {
+    expect(resolveSizeAttributeAfterSave({ size: ["50"] }, ladder, false)).toEqual({ size: ["42"] });
+  });
+
+  it("clears the mirror when a footwear product's ladder is emptied", () => {
+    expect(resolveSizeAttributeAfterSave({ size: ["42"] }, EMPTY_SHOE_SPEC, true)).toEqual({});
+  });
+
+  it("drops ladder-derived sizes when a product stops being footwear", () => {
+    expect(resolveSizeAttributeAfterSave({ size: ["42"] }, null, true)).toEqual({});
+  });
+
+  it("keeps unrelated attributes in every case", () => {
+    expect(resolveSizeAttributeAfterSave({ size: ["50"], material: ["Vuna"] }, null, false))
+      .toEqual({ size: ["50"], material: ["Vuna"] });
+    expect(resolveSizeAttributeAfterSave({ size: ["42"], material: ["Koza"] }, null, true))
+      .toEqual({ material: ["Koza"] });
   });
 });

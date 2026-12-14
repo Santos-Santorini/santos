@@ -11,8 +11,10 @@ describe("font settings resolution", () => {
 
   it("falls back when IDs do not exist", () => {
     const resolved = resolveFontSettings({ bodyFontId: "missing", displayFontId: "missing" }, DEFAULT_FONT_LIBRARY);
+    // Both roles fall back to DEFAULT_FONT_SETTINGS, and the site now runs
+    // Montserrat for headings too — the display slot no longer defaults to a serif.
     expect(resolved.body.id).toBe("montserrat");
-    expect(resolved.heading.id).toBe("playfair-display");
+    expect(resolved.heading.id).toBe("montserrat");
   });
 
   it("builds encoded Google URLs and all compatibility variables", () => {

@@ -312530,8 +312530,8 @@
       "rebatePercent": 0
     },
     "stock": {
-      "warehouse1": 0,
-      "total": 0,
+      "warehouse1": 5,
+      "total": 5,
       "warehouses": [
         {
           "warehouseId": 1,
@@ -312569,15 +312569,88 @@
     ],
     "coverImage": "https://santos.rs/fajlovi/product/BRI09558.jpg",
     "attributes": {
-      "size": [
-        "48"
-      ]
+      "size": []
     },
     "raw": {
       "taxId": 4,
       "oldProductId": 0,
       "erpId": 0,
-      "ts": "2025-06-18 11:10:44"
+      "ts": "2025-06-18 11:10:44",
+      "landing": {
+        "featured": false,
+        "priority": 0
+      },
+      "media": {
+        "videoUrl": null,
+        "mediaOrder": [
+          {
+            "kind": "image",
+            "src": "https://santos.rs/fajlovi/product/BRI09558.jpg"
+          },
+          {
+            "kind": "image",
+            "src": "https://santos.rs/fajlovi/product/BRI09563.jpg"
+          },
+          {
+            "kind": "image",
+            "src": "https://santos.rs/fajlovi/product/BRI09565.jpg"
+          },
+          {
+            "kind": "image",
+            "src": "https://santos.rs/fajlovi/product/BRI09562.jpg"
+          },
+          {
+            "kind": "image",
+            "src": "https://santos.rs/fajlovi/product/BRI09557.jpg"
+          },
+          {
+            "kind": "image",
+            "src": "https://santos.rs/fajlovi/product/BRI09556.jpg"
+          },
+          {
+            "kind": "image",
+            "src": "https://santos.rs/fajlovi/product/BRI09572.jpg"
+          },
+          {
+            "kind": "image",
+            "src": "https://santos.rs/fajlovi/product/BRI09574.jpg"
+          },
+          {
+            "kind": "image",
+            "src": "https://santos.rs/fajlovi/product/BRI09571.jpg"
+          },
+          {
+            "kind": "image",
+            "src": "https://santos.rs/fajlovi/product/BRI09570.jpg"
+          },
+          {
+            "kind": "image",
+            "src": "https://santos.rs/fajlovi/product/BRI09568.jpg"
+          },
+          {
+            "kind": "image",
+            "src": "https://santos.rs/fajlovi/product/BRI09570(1).jpg"
+          }
+        ]
+      },
+      "hiddenFromShop": false,
+      "ananasExport": false,
+      "declaration": null,
+      "packageWeightKg": null,
+      "washCareIcons": [],
+      "shoe": null,
+      "seo": {
+        "seoTitle": "",
+        "metaDescription": "",
+        "aiSummary": "",
+        "occasionTags": [],
+        "styleTags": [],
+        "fit": "",
+        "material": "",
+        "color": "",
+        "targetUse": "",
+        "faq": []
+      }
     }
   },
   {
@@ -312611,7 +312684,7 @@
       "rebatePercent": 0
     },
     "stock": {
-      "warehouse1": 0,
+      "warehouse1": 2,
       "total": 0,
       "warehouses": [
         {
@@ -312650,15 +312723,88 @@
     ],
     "coverImage": "https://santos.rs/fajlovi/product/BRI09558.jpg",
     "attributes": {
-      "size": [
-        "50"
-      ]
+      "size": []
     },
     "raw": {
       "taxId": 4,
       "oldProductId": 0,
       "erpId": 0,
-      "ts": "2025-06-18 11:10:44"
+      "ts": "2025-06-18 11:10:44",
+      "landing": {
+        "featured": false,
+        "priority": 0
+      },
+      "media": {
+        "videoUrl": null,
+        "mediaOrder": [
+          {
+            "kind": "image",
+            "src": "https://santos.rs/fajlovi/product/BRI09558.jpg"
+          },
+          {
+            "kind": "image",
+            "src": "https://santos.rs/fajlovi/product/BRI09563.jpg"
+          },
+          {
+            "kind": "image",
+            "src": "https://santos.rs/fajlovi/product/BRI09565.jpg"
+          },
+          {
+            "kind": "image",
+            "src": "https://santos.rs/fajlovi/product/BRI09562.jpg"
+          },
+          {
+            "kind": "image",
+            "src": "https://santos.rs/fajlovi/product/BRI09557.jpg"
+          },
+          {
+            "kind": "image",
+            "src": "https://santos.rs/fajlovi/product/BRI09556.jpg"
+          },
+          {
+            "kind": "image",
+            "src": "https://santos.rs/fajlovi/product/BRI09572.jpg"
+          },
+          {
+            "kind": "image",
+            "src": "https://santos.rs/fajlovi/product/BRI09574.jpg"
+          },
+          {
+            "kind": "image",
+            "src": "https://santos.rs/fajlovi/product/BRI09571.jpg"
+          },
+          {
+            "kind": "image",
+            "src": "https://santos.rs/fajlovi/product/BRI09570.jpg"
+          },
+          {
+            "kind": "image",
+            "src": "https://santos.rs/fajlovi/product/BRI09568.jpg"
+          },
+          {
+            "kind": "image",
+            "src": "https://santos.rs/fajlovi/product/BRI09570(1).jpg"
+          }
+        ]
+      },
+      "hiddenFromShop": false,
+      "ananasExport": false,
+      "declaration": null,
+      "packageWeightKg": null,
+      "washCareIcons": [],
+      "shoe": null,
+      "seo": {
+        "seoTitle": "",
+        "metaDescription": "",
+        "aiSummary": "",
+        "occasionTags": [],
+        "styleTags": [],
+        "fit": "",
+        "material": "",
+        "color": "",
+        "targetUse": "",
+        "faq": []
+      }
     }
   },
   {
@@ -312770,7 +312916,7 @@
       "gross": 16030,
       "finalGross": 16030,
       "taxPercent": 20,
-      "rebatePercent": 0
+      "rebatePercent": 10
     },
     "stock": {
       "warehouse1": 0,
@@ -312819,15 +312965,88 @@
     ],
     "coverImage": "https://santos.rs/fajlovi/product/BRI09558.jpg",
     "attributes": {
-      "size": [
-        "54"
-      ]
+      "size": []
     },
     "raw": {
       "taxId": 4,
       "oldProductId": 0,
       "erpId": 0,
-      "ts": "2025-06-18 11:10:44"
+      "ts": "2025-06-18 11:10:44",
+      "landing": {
+        "featured": false,
+        "priority": null
+      },
+      "media": {
+        "videoUrl": null,
+        "mediaOrder": [
+          {
+            "kind": "image",
+            "src": "https://santos.rs/fajlovi/product/BRI09558.jpg"
+          },
+          {
+            "kind": "image",
+            "src": "https://santos.rs/fajlovi/product/BRI09563.jpg"
+          },
+          {
+            "kind": "image",
+            "src": "https://santos.rs/fajlovi/product/BRI09565.jpg"
+          },
+          {
+            "kind": "image",
+            "src": "https://santos.rs/fajlovi/product/BRI09562.jpg"
+          },
+          {
+            "kind": "image",
+            "src": "https://santos.rs/fajlovi/product/BRI09557.jpg"
+          },
+          {
+            "kind": "image",
+            "src": "https://santos.rs/fajlovi/product/BRI09556.jpg"
+          },
+          {
+            "kind": "image",
+            "src": "https://santos.rs/fajlovi/product/BRI09572.jpg"
+          },
+          {
+            "kind": "image",
+            "src": "https://santos.rs/fajlovi/product/BRI09574.jpg"
+          },
+          {
+            "kind": "image",
+            "src": "https://santos.rs/fajlovi/product/BRI09571.jpg"
+          },
+          {
+            "kind": "image",
+            "src": "https://santos.rs/fajlovi/product/BRI09570.jpg"
+          },
+          {
+            "kind": "image",
+            "src": "https://santos.rs/fajlovi/product/BRI09568.jpg"
+          },
+          {
+            "kind": "image",
+            "src": "https://santos.rs/fajlovi/product/BRI09570(1).jpg"
+          }
+        ]
+      },
+      "hiddenFromShop": false,
+      "ananasExport": false,
+      "declaration": null,
+      "packageWeightKg": null,
+      "washCareIcons": [],
+      "shoe": null,
+      "seo": {
+        "seoTitle": "",
+        "metaDescription": "",
+        "aiSummary": "",
+        "occasionTags": [],
+        "styleTags": [],
+        "fit": "",
+        "material": "",
+        "color": "",
+        "targetUse": "",
+        "faq": []
+      }
     }
   },
   {
@@ -519052,15 +519271,58 @@
     ],
     "coverImage": "https://santos.rs/fajlovi/product/BRI_0793.jpg",
     "attributes": {
-      "size": [
-        "41"
-      ]
+      "size": []
     },
     "raw": {
       "taxId": 4,
       "oldProductId": 0,
       "erpId": 0,
-      "ts": "2025-06-09 10:47:54"
+      "ts": "2025-06-09 10:47:54",
+      "landing": {
+        "featured": false,
+        "priority": null
+      },
+      "media": {
+        "videoUrl": null,
+        "mediaOrder": [
+          {
+            "kind": "image",
+            "src": "https://santos.rs/fajlovi/product/BRI_0793.jpg"
+          },
+          {
+            "kind": "image",
+            "src": "https://santos.rs/fajlovi/product/BRI_0794.jpg"
+          },
+          {
+            "kind": "image",
+            "src": "https://santos.rs/fajlovi/product/BRI_0795.jpg"
+          },
+          {
+            "kind": "image",
+            "src": "https://santos.rs/fajlovi/product/BRI_0796.jpg"
+          }
+        ]
+      },
+      "hiddenFromShop": false,
+      "ananasExport": false,
+      "declaration": null,
+      "countryOfOrigin": null,
+      "packageWeightKg": null,
+      "washCareIcons": [],
+      "shoe": null,
+      "seo": {
+        "seoTitle": "",
+        "metaDescription": "",
+        "aiSummary": "",
+        "occasionTags": [],
+        "styleTags": [],
+        "fit": "",
+        "material": "",
+        "color": "",
+        "targetUse": "",
+        "faq": []
+      },
+      "productType": "footwear"
     }
   },
   {
@@ -559208,15 +559470,62 @@
     ],
     "coverImage": "https://santos.rs/fajlovi/product/173.jpg",
     "attributes": {
-      "size": [
-        "56"
-      ]
+      "size": []
     },
     "raw": {
       "taxId": 4,
       "oldProductId": 0,
       "erpId": 0,
-      "ts": "2025-06-09 10:47:54"
+      "ts": "2025-06-09 10:47:54",
+      "landing": {
+        "featured": false,
+        "priority": null
+      },
+      "media": {
+        "videoUrl": null,
+        "mediaOrder": [
+          {
+            "kind": "image",
+            "src": "https://santos.rs/fajlovi/product/173.jpg"
+          },
+          {
+            "kind": "image",
+            "src": "https://santos.rs/fajlovi/product/306.jpg"
+          },
+          {
+            "kind": "image",
+            "src": "https://santos.rs/fajlovi/product/319.jpg"
+          },
+          {
+            "kind": "image",
+            "src": "https://santos.rs/fajlovi/product/340.jpg"
+          },
+          {
+            "kind": "image",
+            "src": "https://santos.rs/fajlovi/product/162.jpg"
+          }
+        ]
+      },
+      "hiddenFromShop": false,
+      "ananasExport": false,
+      "declaration": null,
+      "countryOfOrigin": null,
+      "importer": "Santos doo",
+      "packageWeightKg": null,
+      "washCareIcons": [],
+      "shoe": null,
+      "seo": {
+        "seoTitle": "",
+        "metaDescription": "",
+        "aiSummary": "",
+        "occasionTags": [],
+        "styleTags": [],
+        "fit": "",
+        "material": "",
+        "color": "",
+        "targetUse": "",
+        "faq": []
+      }
     }
   },
   {

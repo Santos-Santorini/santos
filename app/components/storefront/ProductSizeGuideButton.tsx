@@ -1,11 +1,14 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { Fragment, useState } from "react";
 import { Dialog, Transition } from "@headlessui/react";
 import type { StorefrontLanguage } from "@/lib/storefront/language";
 import type { ProductSizeGuide } from "@/lib/storefront/product-details";
-import { computeRecommendedSize } from "@/lib/storefront/sizeRecommendation";
+
+/** Standalone page that now holds the tables, the calculator and the advice. */
+const SIZE_GUIDE_PATH = "/vodic-za-velicine";
 
 /** Blank line separates paragraphs in the admin-written size-guide copy. */
 const SPLIT_PARAGRAPHS = /\n\s*\n/;
@@ -13,27 +16,28 @@ const SPLIT_PARAGRAPHS = /\n\s*\n/;
 type Props = {
   lang?: StorefrontLanguage;
   sizeGuide: ProductSizeGuide | null;
+  /** Deep-links the guide page to this product's own tables. */
+  productLegacyId?: number | null;
 };
 
 export default function ProductSizeGuideButton({
   lang = "sr",
   sizeGuide,
+  productLegacyId = null,
 }: Props) {
   const [open, setOpen] = useState(false);
-  const [measurements, setMeasurements] = useState({
-    height: "",
-    weight: "",
-    chest: "",
-    waist: "",
-    sleeveLength: "",
-    shoulderWidth: "",
-  });
-  const [submitted, setSubmitted] = useState(false);
   const isEn = lang === "en";
 
   if (!sizeGuide) return null;
 
-  const recommendation = submitted ? computeRecommendedSize(sizeGuide.tables, measurements) : null;
+  /* The product travels in the query so the page can show exactly the tables
+     this model resolves to — including the per-model insole table a shoe has
+     and the global guide does not. */
+  const guideQuery = new URLSearchParams();
+  if (productLegacyId != null) guideQuery.set("proizvod", String(productLegacyId));
+  if (isEn) guideQuery.set("lang", "en");
+  const guideQueryString = guideQuery.toString();
+  const guideHref = guideQueryString ? `${SIZE_GUIDE_PATH}?${guideQueryString}` : SIZE_GUIDE_PATH;
 
   return (
     <>
@@ -123,120 +127,29 @@ export default function ProductSizeGuideButton({
                       </div>
                     ) : null}
 
-                    {sizeGuide.intro ? (
-                      <div className="ss-size-guide-modal__intro">
-                        <h3>{sizeGuide.title}</h3>
-                        <p>{sizeGuide.intro}</p>
-                      </div>
-                    ) : null}
-
-                    {sizeGuide.showRecommender ? (
-                    <div className="ss-size-guide-recommender">
-                      <div>
-                        <h3>{isEn ? "Size recommendation" : "Preporuka velicine"}</h3>
+                    {/* Everything from "Kako da odredite velicinu" down — the
+                        intro, the calculator, the advice and the tables — now
+                        lives on /vodic-za-velicine. The dialog keeps the
+                        measurement drawing and hands the reader over. */}
+                    {!sizeGuide.customText ? (
+                      <div className="ss-size-guide-modal__handoff">
                         <p>
                           {isEn
-                            ? "Enter the measurements you know. The recommendation is a helper, not a final tailoring measurement."
-                            : "Unesite mere koje znate. Preporuka je pomoc pri izboru, ne finalna krojacka mera."}
+                            ? "Measurement tables, the size calculator and how to measure yourself are all on the size guide page."
+                            : "Tabele mera, kalkulator velicine i uputstvo za merenje nalaze se na stranici vodica za velicine."}
                         </p>
-                      </div>
-                      <div className="ss-size-guide-recommender__grid">
-                        {[
-                          { key: "height", label: isEn ? "Height (cm)" : "Visina (cm)" },
-                          { key: "weight", label: isEn ? "Weight (kg)" : "Tezina (kg)" },
-                          { key: "chest", label: isEn ? "Chest circumference (cm)" : "Obim grudi (cm)" },
-                          { key: "waist", label: isEn ? "Waist circumference (cm)" : "Obim struka (cm)" },
-                          { key: "sleeveLength", label: isEn ? "Sleeve length (cm)" : "Duzina rukava (cm)" },
-                          { key: "shoulderWidth", label: isEn ? "Shoulder width (cm)" : "Sirina ramena (cm)" },
-                        ].map((field) => (
-                          <label key={field.key}>
-                            <span>{field.label}</span>
-                            <input
-                              inputMode="decimal"
-                              value={measurements[field.key as keyof typeof measurements]}
-                              onChange={(event) =>
-                                setMeasurements((prev) => ({
-                                  ...prev,
-                                  [field.key]: event.target.value,
-                                }))
-                              }
-                              placeholder="cm"
-                            />
-                          </label>
-                        ))}
-                      </div>
-                      <button
-                        type="button"
-                        className="ss-size-guide-recommender__btn"
-                        onClick={() => setSubmitted(true)}
-                      >
-                        {isEn ? "Find my size" : "Odredi mi velicinu"}
-                      </button>
-                      {submitted ? (
-                        <div className="ss-size-guide-recommender__result">
-                          {recommendation
-                            ? `${isEn ? "Recommended size" : "Preporucena velicina"}: ${recommendation}`
-                            : isEn
-                              ? "No match found — try entering chest and/or waist measurements."
-                              : "Nije pronadjena preporuka — unesite obim grudi i/ili struka."}
-                        </div>
-                      ) : null}
-                    </div>
-                    ) : null}
-
-                    {sizeGuide.bullets.length ? (
-                      <ul className="ss-size-guide-modal__bullets">
-                        {sizeGuide.bullets.map((bullet) => (
-                          <li key={bullet}>{bullet}</li>
-                        ))}
-                      </ul>
-                    ) : null}
-
-                    {sizeGuide.fallbackNote ? (
-                      <div className="ss-size-guide-modal__empty">
-                        <p>{sizeGuide.fallbackNote}</p>
+                        <Link
+                          href={guideHref}
+                          className="ss-size-guide-modal__handoff-link"
+                          onClick={() => setOpen(false)}
+                        >
+                          {isEn ? "How to determine your size" : "Kako da odredite velicinu"}
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                          </svg>
+                        </Link>
                       </div>
                     ) : null}
-
-                    {sizeGuide.tables.map((table) => (
-                      <section key={table.id} className="ss-size-guide-table-card">
-                        <div className="ss-size-guide-table-card__head">
-                          <h4>{table.title}</h4>
-                          <span className="ss-size-guide-table-card__fit">
-                            {table.fit === "standard" ? (isEn ? "Standard" : "Standard") : table.fit}
-                          </span>
-                        </div>
-
-                        {table.notes.length ? (
-                          <div className="ss-size-guide-table-card__notes">
-                            {table.notes.map((note) => (
-                              <span key={note}>{note}</span>
-                            ))}
-                          </div>
-                        ) : null}
-
-                        <div className="ss-size-guide-table-card__table-wrap">
-                          <table className="ss-size-guide-table">
-                            <thead>
-                              <tr>
-                                {table.headers.map((header) => (
-                                  <th key={header}>{header}</th>
-                                ))}
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {table.rows.map((row) => (
-                                <tr key={row.id}>
-                                  {row.cells.map((cell, index) => (
-                                    <td key={`${row.id}-${index}`}>{cell}</td>
-                                  ))}
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                      </section>
-                    ))}
                   </div>
                 </Dialog.Panel>
               </Transition.Child>

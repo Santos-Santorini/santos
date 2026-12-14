@@ -15,6 +15,7 @@ import {
 } from "@/lib/catalog/promotions";
 import { getBrokenProductIdSet } from "@/lib/catalog/mediaHealth";
 import { revalidateTag, unstable_cache } from "next/cache";
+import { after } from "next/server";
 import { parseProductMediaOrder, type ProductMediaItem } from "@/lib/catalog/productMediaOrder";
 import { getAutoGroupSettings } from "@/lib/catalog/categories";
 
@@ -172,6 +173,9 @@ export type CatalogListInput = {
 
 type CatalogSnapshotCacheEntry = {
   expiresAt: number;
+  fetchedAt: number;
+  /** After a failed background refresh, don't retry before this time. */
+  retryAt?: number;
   items: CatalogProductView[];
 };
 
@@ -246,7 +250,21 @@ const setCatalogCacheBypassUntil = (value: number) => {
   globalWithCache.__catalogCacheBypassUntil = value;
 };
 
+const bumpCatalogSnapshotGeneration = () => {
+  const globalWithCache = globalThis as typeof globalThis & {
+    __catalogSnapshotGeneration?: number;
+    __catalogSnapshotInFlight?: Map<string, unknown>;
+  };
+  globalWithCache.__catalogSnapshotGeneration = (globalWithCache.__catalogSnapshotGeneration || 0) + 1;
+  // Pulls already running started before this write; new requests must not join them.
+  globalWithCache.__catalogSnapshotInFlight?.clear();
+};
+
+const getCatalogSnapshotGeneration = () =>
+  (globalThis as typeof globalThis & { __catalogSnapshotGeneration?: number }).__catalogSnapshotGeneration || 0;
+
 export const invalidateCatalogCaches = (bypassMs = 60_000) => {
+  bumpCatalogSnapshotGeneration();
   getCatalogSnapshotCache().clear();
   getCatalogListCache().clear();
   setCatalogCacheBypassUntil(Date.now() + Math.max(1_000, bypassMs));
@@ -302,9 +320,19 @@ const refreshCatalogDataVersion = async (): Promise<void> => {
     state.value = version;
     state.readAt = now;
     if (version && version !== state.applied) {
-      // A newer change exists than what our caches were built from — drop them.
+      // A newer change exists than what our caches were built from. Mark the
+      // snapshots stale rather than dropping them: storefront requests keep
+      // serving the old catalog while a background refetch runs, so an admin
+      // edit no longer makes the next shopper wait for the full catalog pull.
       if (state.applied) {
-        getCatalogSnapshotCache().clear();
+        const changedAt = Date.parse(version);
+        for (const entry of getCatalogSnapshotCache().values()) {
+          // Snapshots fetched well after the change already contain it (this
+          // is the instance that performed the write and refetched).
+          if (Number.isFinite(changedAt) && entry.fetchedAt > changedAt + 5_000) continue;
+          entry.expiresAt = 0;
+          entry.retryAt = undefined;
+        }
         getCatalogListCache().clear();
       }
       state.applied = version;
@@ -488,6 +516,19 @@ const compactRawPayload = (
   if (source.seo && typeof source.seo === "object") compact.seo = source.seo;
   if (Array.isArray(source.washCareIcons)) compact.washCareIcons = source.washCareIcons;
   if (Object.prototype.hasOwnProperty.call(source, "declaration")) compact.declaration = source.declaration;
+  /* Admin-entered country of origin. getProductDeclaration renders it in the
+     declaration table and falls back to "Srbija"/"Serbia" when it is empty, so
+     dropping it here left the admin field looking saved while the product page
+     never changed. */
+  if (Object.prototype.hasOwnProperty.call(source, "countryOfOrigin")) {
+    compact.countryOfOrigin = source.countryOfOrigin;
+  }
+  /* Admin-entered importer. Optional and free text: unlike countryOfOrigin it
+     has no default, so an empty value drops the row from the declaration table
+     rather than standing in for one. */
+  if (Object.prototype.hasOwnProperty.call(source, "importer")) {
+    compact.importer = source.importer;
+  }
   /* Admin-entered shipping weight. Never rendered in the storefront — it only
      feeds the Ananas package payload and the shipping quote. */
   if (Object.prototype.hasOwnProperty.call(source, "packageWeightKg")) compact.packageWeightKg = source.packageWeightKg;
@@ -648,6 +689,8 @@ const normalizeLegacyJson = (item: LegacyCatalogProduct): CatalogProductView => 
     shoe: item.raw?.shoe,
     washCareIcons: item.raw?.washCareIcons,
     declaration: item.raw?.declaration,
+    countryOfOrigin: item.raw?.countryOfOrigin,
+    importer: item.raw?.importer,
   }),
 });
 
@@ -967,7 +1010,7 @@ const applyFilters = (
         item.name,
         item.nameEn || "",
         item.brand || "",
-        ...item.categories.map((c) => c.name),
+        //...item.categories.map((c) => c.name),
       ]
         .join(" ")
         .toLowerCase();
@@ -1897,34 +1940,111 @@ async function fetchCatalogSnapshotFromSupabase(filters: {
   });
 }
 
+/* Past this age a stale snapshot is no longer served while refreshing; the
+   request waits for fresh data instead. */
+const CATALOG_SNAPSHOT_MAX_STALE_MS = 6 * 3_600_000;
+
+const getCatalogSnapshotInFlight = () => {
+  const globalWithCache = globalThis as typeof globalThis & {
+    __catalogSnapshotInFlight?: Map<string, Promise<CatalogProductView[] | null>>;
+  };
+  if (!globalWithCache.__catalogSnapshotInFlight) {
+    globalWithCache.__catalogSnapshotInFlight = new Map();
+  }
+  return globalWithCache.__catalogSnapshotInFlight;
+};
+
+/** One full catalog pull per key at a time, however many requests ask for it. */
+const fetchCatalogSnapshotDeduped = (
+  cacheKey: string,
+  filters: { activeOnly: boolean; exportOnly: boolean },
+): Promise<CatalogProductView[] | null> => {
+  const inFlight = getCatalogSnapshotInFlight();
+  const existing = inFlight.get(cacheKey);
+  if (existing) return existing;
+
+  const startedAt = Date.now();
+  const generation = getCatalogSnapshotGeneration();
+  // eslint-disable-next-line prefer-const -- read inside the async body below, after assignment
+  let promise: Promise<CatalogProductView[] | null> | undefined;
+  promise = (async () => {
+    try {
+      // Next.js unstable_cache has a hard per-item size limit (~2MB). Our admin snapshots
+      // can exceed that significantly, which may trigger unhandled rejections in dev/prod.
+      // Use direct Supabase fetch + in-memory TTL cache for reliability.
+      const items = await fetchCatalogSnapshotFromSupabase(filters);
+      // An admin write landed mid-pull: hand the result to whoever awaited it,
+      // but don't cache data that may predate the write.
+      if (generation !== getCatalogSnapshotGeneration()) return items;
+      const cache = getCatalogSnapshotCache();
+      if (!items) {
+        const previous = cache.get(cacheKey);
+        if (previous) previous.retryAt = Date.now() + CATALOG_DEGRADED_TTL_MS;
+        return null;
+      }
+      cache.set(cacheKey, {
+        items,
+        fetchedAt: startedAt,
+        expiresAt: Date.now() + CATALOG_SNAPSHOT_TTL_MS,
+      });
+      // Lists cached while the stale snapshot was being served are now outdated.
+      getCatalogListCache().clear();
+      return items;
+    } catch {
+      return null;
+    } finally {
+      if (inFlight.get(cacheKey) === promise) inFlight.delete(cacheKey);
+    }
+  })();
+  inFlight.set(cacheKey, promise);
+  return promise;
+};
+
+const runInBackground = (task: Promise<unknown>) => {
+  try {
+    // Keeps the serverless function alive until the refresh finishes.
+    after(() => task.then(() => undefined));
+  } catch {
+    // Outside a request scope: the promise simply runs on its own.
+  }
+};
+
+type CatalogSnapshotResult = { items: CatalogProductView[] | null; stale: boolean };
+
+async function loadCatalogSnapshot(filters: {
+  activeOnly: boolean;
+  exportOnly: boolean;
+  /** Wait for fresh data instead of serving a stale snapshot (admin reads). */
+  requireFresh?: boolean;
+}): Promise<CatalogSnapshotResult> {
+  const supabase = getServiceSupabase() || getAnonSupabase();
+  if (!supabase) return { items: null, stale: false };
+
+  const cacheKey = `${filters.activeOnly ? "1" : "0"}:${filters.exportOnly ? "1" : "0"}`;
+  const cached = getCatalogSnapshotCache().get(cacheKey);
+  const now = Date.now();
+  if (cached && cached.expiresAt > now) {
+    return { items: cached.items, stale: false };
+  }
+
+  if (cached && !filters.requireFresh && now - cached.fetchedAt < CATALOG_SNAPSHOT_MAX_STALE_MS) {
+    if (!cached.retryAt || cached.retryAt <= now) {
+      runInBackground(fetchCatalogSnapshotDeduped(cacheKey, filters));
+    }
+    return { items: cached.items, stale: true };
+  }
+
+  const items = await fetchCatalogSnapshotDeduped(cacheKey, filters);
+  if (items) return { items, stale: false };
+  // The refetch failed; an old snapshot still beats the file fallback.
+  return cached ? { items: cached.items, stale: true } : { items: null, stale: false };
+}
+
 async function loadFromSupabase(filters: {
   activeOnly: boolean;
   exportOnly: boolean;
 }): Promise<CatalogProductView[] | null> {
-  const supabase = getServiceSupabase() || getAnonSupabase();
-  if (!supabase) return null;
-
-  const cacheKey = `${filters.activeOnly ? "1" : "0"}:${filters.exportOnly ? "1" : "0"}`;
-  const cache = getCatalogSnapshotCache();
-  const cached = cache.get(cacheKey);
-  if (cached && cached.expiresAt > Date.now()) {
-    return cached.items;
-  }
-
-  try {
-    // Next.js unstable_cache has a hard per-item size limit (~2MB). Our admin snapshots
-    // can exceed that significantly, which may trigger unhandled rejections in dev/prod.
-    // Use direct Supabase fetch + in-memory TTL cache for reliability.
-    const items = await fetchCatalogSnapshotFromSupabase(filters);
-    if (!items) return null;
-    cache.set(cacheKey, {
-      items,
-      expiresAt: Date.now() + CATALOG_SNAPSHOT_TTL_MS,
-    });
-    return items;
-  } catch {
-    return null;
-  }
+  return (await loadCatalogSnapshot(filters)).items;
 }
 
 async function loadFromFile(): Promise<CatalogProductView[]> {
@@ -2044,7 +2164,8 @@ export async function listCatalogProducts(input: CatalogListInput = {}): Promise
   }
 
   const loadStart = Date.now();
-  const supabaseItems = await loadFromSupabase({ activeOnly, exportOnly });
+  const snapshot = await loadCatalogSnapshot({ activeOnly, exportOnly, requireFresh: includeHidden });
+  const supabaseItems = snapshot.items;
   const baseItems = supabaseItems || (await loadFromFile());
   const loadMs = Date.now() - loadStart;
   const source: "supabase" | "file" = supabaseItems ? "supabase" : "file";
@@ -2144,11 +2265,15 @@ export async function listCatalogProducts(input: CatalogListInput = {}): Promise
     ...(degraded ? { degraded: true } : {}),
   };
 
-  listCache.set(cacheKey, {
-    value: result,
-    expiresAt: Date.now() + (degraded ? CATALOG_DEGRADED_TTL_MS : CATALOG_LIST_TTL_MS),
-    source,
-  });
+  // A list built from a stale snapshot is not cached: the background refresh
+  // would otherwise be masked by this entry for the full list TTL.
+  if (!snapshot.stale) {
+    listCache.set(cacheKey, {
+      value: result,
+      expiresAt: Date.now() + (degraded ? CATALOG_DEGRADED_TTL_MS : CATALOG_LIST_TTL_MS),
+      source,
+    });
+  }
   while (listCache.size > CATALOG_LIST_CACHE_MAX_ENTRIES) {
     const firstKey = listCache.keys().next().value as string | undefined;
     if (!firstKey) break;

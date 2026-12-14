@@ -10,7 +10,13 @@ import {
 import { getServiceSupabase } from "@/lib/supabase/server";
 import { readJsonFile, writeJsonFile } from "@/lib/storage/jsonStore";
 import { BUSINESS_UNIFORM_PRODUCT_TYPE, FOOTWEAR_PRODUCT_TYPE } from "@/lib/catalog/productTypes";
-import { normalizeShoeSpec, shoeSizeLabels, type ShoeSpec } from "@/lib/catalog/shoeSpecs";
+import {
+  getShoeSpec,
+  normalizeShoeSpec,
+  resolveSizeAttributeAfterSave,
+  shoeSizeLabels,
+  type ShoeSpec,
+} from "@/lib/catalog/shoeSpecs";
 import type { LegacyCatalogProduct, LegacyCategory } from "@/lib/legacy/types";
 import { parseProductMediaOrder, type ProductMediaItem } from "@/lib/catalog/productMediaOrder";
 import { validateWashCareSymbolKeys, type WashCareSymbolKey } from "@/lib/catalog/washCare";
@@ -54,6 +60,10 @@ type ProductUpdatePayload = {
   businessUniform?: boolean;
   priceOverride?: boolean;
   declaration?: string | null;
+  /** Country of origin shown in the declaration table. null clears it back to the "Srbija" default. */
+  countryOfOrigin?: string | null;
+  /** Importer shown in the declaration table. Optional: null removes the row entirely. */
+  importer?: string | null;
   /** Shipping weight in kg. Admin-only: never rendered on the storefront, used by the Ananas package payload. */
   packageWeightKg?: number | null;
   washCareIcons?: WashCareSymbolKey[] | null;
@@ -193,6 +203,16 @@ const parseUpdatePayload = (raw: unknown): ProductUpdatePayload | null => {
   if (hasOwn(row, "businessUniform")) out.businessUniform = Boolean(row.businessUniform);
   if (hasOwn(row, "priceOverride")) out.priceOverride = Boolean(row.priceOverride);
   if (hasOwn(row, "declaration")) out.declaration = row.declaration == null ? null : String(row.declaration);
+  if (hasOwn(row, "countryOfOrigin")) {
+    out.countryOfOrigin =
+      row.countryOfOrigin == null
+        ? null
+        : String(row.countryOfOrigin).replace(/\s+/g, " ").trim() || null;
+  }
+  if (hasOwn(row, "importer")) {
+    out.importer =
+      row.importer == null ? null : String(row.importer).replace(/\s+/g, " ").trim() || null;
+  }
   if (hasOwn(row, "packageWeightKg")) {
     const weight = toNumberOrUndefined(row.packageWeightKg);
     out.packageWeightKg = weight === undefined || !(weight > 0) ? null : weight;
@@ -303,15 +323,15 @@ const withShoeAttributes = (
 ) => {
   if (shoe === undefined) return rawPayload;
   const next = { ...rawPayload };
-  const attributes = {
-    ...((next.attributes && typeof next.attributes === "object"
-      ? next.attributes
-      : {}) as Record<string, unknown>),
-  };
-  const labels = shoeSizeLabels(shoe);
-  if (labels.length > 0) attributes.size = labels;
-  else delete attributes.size;
-  next.attributes = attributes;
+  // `rawPayload` is the current payload, so this still reads the PREVIOUS spec.
+  const hadShoeSpec = Boolean(getShoeSpec(rawPayload));
+  next.attributes = resolveSizeAttributeAfterSave(
+    next.attributes && typeof next.attributes === "object"
+      ? (next.attributes as Record<string, unknown>)
+      : {},
+    shoe,
+    hadShoeSpec,
+  );
   next.shoe = shoe;
   return next;
 };
@@ -346,6 +366,8 @@ const applyUpdateToLegacyFile = async (patch: ProductUpdatePayload) => {
       ...(patch.hiddenFromShop !== undefined ? { hiddenFromShop: patch.hiddenFromShop } : {}),
       ...(patch.ananasExport !== undefined ? { ananasExport: patch.ananasExport } : {}),
       ...(patch.declaration !== undefined ? { declaration: patch.declaration || null } : {}),
+      ...(patch.countryOfOrigin !== undefined ? { countryOfOrigin: patch.countryOfOrigin || null } : {}),
+      ...(patch.importer !== undefined ? { importer: patch.importer || null } : {}),
       ...(patch.packageWeightKg !== undefined ? { packageWeightKg: patch.packageWeightKg } : {}),
       ...(patch.washCareIcons !== undefined ? { washCareIcons: patch.washCareIcons } : {}),
       ...(patch.shoe !== undefined ? { shoe: patch.shoe } : {}),
@@ -356,10 +378,11 @@ const applyUpdateToLegacyFile = async (patch: ProductUpdatePayload) => {
   );
   const next: LegacyCatalogProduct = {
     ...current,
-    attributes:
-      patch.shoe !== undefined
-        ? { ...current.attributes, size: shoeSizeLabels(patch.shoe) }
-        : current.attributes,
+    attributes: resolveSizeAttributeAfterSave(
+      current.attributes as Record<string, unknown>,
+      patch.shoe,
+      Boolean(getShoeSpec(current.raw as Record<string, unknown> | null | undefined)),
+    ) as LegacyCatalogProduct["attributes"],
     sku: patch.sku ?? current.sku,
     ean: patch.ean !== undefined ? patch.ean : current.ean,
     brand: patch.brand !== undefined ? patch.brand : current.brand,
@@ -429,6 +452,8 @@ const MODEL_LEVEL_RAW_KEYS: Array<{ touched: (patch: ProductUpdatePayload) => bo
      and the rest under the guessed one. */
   { touched: (patch) => patch.name !== undefined, key: "nameOverride" },
   { touched: (patch) => patch.declaration !== undefined, key: "declaration" },
+  { touched: (patch) => patch.countryOfOrigin !== undefined, key: "countryOfOrigin" },
+  { touched: (patch) => patch.importer !== undefined, key: "importer" },
   { touched: (patch) => patch.packageWeightKg !== undefined, key: "packageWeightKg" },
   { touched: (patch) => patch.washCareIcons !== undefined, key: "washCareIcons" },
   { touched: (patch) => patch.seo !== undefined, key: "seo" },
@@ -533,6 +558,8 @@ const applyUpdateToSupabase = async (patch: ProductUpdatePayload) => {
     patch.businessUniform !== undefined ||
     patch.priceOverride !== undefined ||
     patch.declaration !== undefined ||
+    patch.countryOfOrigin !== undefined ||
+    patch.importer !== undefined ||
     patch.packageWeightKg !== undefined ||
     patch.washCareIcons !== undefined ||
     patch.hiddenFromShop !== undefined ||
@@ -596,6 +623,10 @@ const applyUpdateToSupabase = async (patch: ProductUpdatePayload) => {
         ...(patch.declaration !== undefined
           ? { declaration: patch.declaration || null }
           : {}),
+        ...(patch.countryOfOrigin !== undefined
+          ? { countryOfOrigin: patch.countryOfOrigin || null }
+          : {}),
+        ...(patch.importer !== undefined ? { importer: patch.importer || null } : {}),
         ...(patch.packageWeightKg !== undefined ? { packageWeightKg: patch.packageWeightKg } : {}),
         ...(patch.washCareIcons !== undefined ? { washCareIcons: patch.washCareIcons } : {}),
         ...(patch.seo !== undefined ? { seo: patch.seo || null } : {}),
