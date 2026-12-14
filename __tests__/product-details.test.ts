@@ -17,6 +17,8 @@ import {
   getProductWashCare,
   getProductSizeOptions,
   getProductMaterial,
+  isCatalogVariantOrderable,
+  resolveSelectedSizeOption,
 } from "@/lib/storefront/product-details";
 import type { CatalogProductView } from "@/lib/catalog/store";
 
@@ -315,5 +317,68 @@ describe("getProductWashCare", () => {
 
   it("does not infer defaults for an unconfigured product", () => {
     expect(getProductWashCare(makeProduct({ rawPayload: {} }), "en").items).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// resolveSelectedSizeOption
+//
+// Regression cover for the bug where an active promotion vanished from a
+// product's own page: the variant's `attributes.size` had been wiped, so it was
+// absent from `sizeOptions`, and the "first size in stock" fallback moved
+// pricing onto an undiscounted sibling.
+// ---------------------------------------------------------------------------
+
+describe("resolveSelectedSizeOption", () => {
+  const options = [
+    { label: "48", legacyId: 101, stock: 3, inStock: true },
+    { label: "50", legacyId: 102, stock: 2, inStock: true },
+    { label: "54", legacyId: 104, stock: 0, inStock: false },
+  ];
+
+  it("keeps an orderable product on itself when its own size row is missing", () => {
+    const product = makeProduct({ legacyId: 103, stockTotal: 4, stockWarehouse1: 4, attributes: { size: [] } });
+    expect(resolveSelectedSizeOption(product, options)).toBeNull();
+  });
+
+  it("still picks a buyable sibling when the product itself cannot be bought", () => {
+    const soldOut = makeProduct({ legacyId: 103, stockTotal: 0, stockWarehouse1: 0 });
+    expect(resolveSelectedSizeOption(soldOut, options)?.legacyId).toBe(101);
+
+    const unexported = makeProduct({ legacyId: 103, stockTotal: 4, stockWarehouse1: 4, isExported: false });
+    expect(resolveSelectedSizeOption(unexported, options)?.legacyId).toBe(101);
+  });
+
+  it("prefers the product's own in-stock size row over any sibling", () => {
+    const product = makeProduct({ legacyId: 102, stockTotal: 2, stockWarehouse1: 2 });
+    expect(resolveSelectedSizeOption(product, options)?.legacyId).toBe(102);
+  });
+
+  it("honours an explicit ?size= pick, and ignores one that is sold out", () => {
+    const product = makeProduct({ legacyId: 103, stockTotal: 4, stockWarehouse1: 4 });
+    expect(resolveSelectedSizeOption(product, options, { requestedSize: "50" })?.legacyId).toBe(102);
+    expect(resolveSelectedSizeOption(product, options, { requestedSize: "54" })).toBeNull();
+  });
+
+  it("honours the /size route when nothing more specific matches", () => {
+    const product = makeProduct({ legacyId: 103, stockTotal: 4, stockWarehouse1: 4 });
+    expect(resolveSelectedSizeOption(product, options, { routeSize: "48" })?.legacyId).toBe(101);
+  });
+
+  it("returns nothing when the model has no sizes at all (accessories)", () => {
+    const product = makeProduct({ legacyId: 103 });
+    expect(resolveSelectedSizeOption(product, [])).toBeNull();
+  });
+});
+
+describe("isCatalogVariantOrderable", () => {
+  it("credits the warehouse figure when the aggregate total is a legacy zero", () => {
+    expect(isCatalogVariantOrderable(makeProduct({ stockTotal: 0, stockWarehouse1: 2 }))).toBe(true);
+  });
+
+  it("rejects hidden or stockless variants", () => {
+    expect(isCatalogVariantOrderable(makeProduct({ stockTotal: 0, stockWarehouse1: 0 }))).toBe(false);
+    expect(isCatalogVariantOrderable(makeProduct({ isActive: false }))).toBe(false);
+    expect(isCatalogVariantOrderable(makeProduct({ isExported: false }))).toBe(false);
   });
 });

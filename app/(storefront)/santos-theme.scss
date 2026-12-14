@@ -25,7 +25,9 @@
 }
 
 .page-wrapper {
-  --pf: var(--font-playfair-display), "Playfair Display", Georgia, serif;
+  /* One family site-wide. Kept as `--pf` because the heading rules below and
+     .product-single__name read it; the serif it used to carry is gone. */
+  --pf: var(--font-montserrat), "Montserrat", Arial, Helvetica, sans-serif;
 }
 
 .page-wrapper h1,
@@ -729,10 +731,13 @@
   flex-wrap: wrap;
 }
 
+/* The price is the second strongest signal on a shop page, but it was set two
+   steps below the title (1.3–1.65rem against the title's 1.9–2.7rem) at the
+   same weight, so it read as another meta line rather than as the price. */
 .ss-product-hero-card .current-price {
-  font-size: clamp(1.3rem, 1.7vw, 1.65rem) !important;
-  font-weight: 500;
-  letter-spacing: 0.02em;
+  font-size: clamp(1.7rem, 2.2vw, 2.15rem) !important;
+  font-weight: 600;
+  letter-spacing: 0.01em;
   color: var(--ss-ink) !important;
 }
 
@@ -2576,4 +2581,168 @@ body.mobile-menu-opened {
 .ss-shop-hero__title + .ss-shop-hero__inline-actions,
 .ss-shop-hero__lead + .ss-shop-hero__inline-actions {
   margin-top: 1.1rem;
+}
+
+/* ==========================================================================
+   PDP — hierarchy pass
+
+   The product page carried four frosted `ss-product-glass-card` panels in one
+   column, each with blur(24px), a 60px shadow and a gold radial wash. Every
+   panel was handsome on its own and the stack had no entry point. This block
+   ranks what was already there; it removes no field, badge or link from the
+   page.
+   ========================================================================== */
+
+/* 1 — The glass belongs to the hero card alone. The spec table, the FAQ block
+   and the detail tabs drop to a flat surface. `!important` is required because
+   the FAQ card also carries the template's `.bg-white` and `.border`
+   utilities, which ship `!important` of their own. */
+.ss-product-single-info > .ss-product-glass-card:not(.ss-product-hero-card),
+.product-single__details-tab.ss-product-glass-card {
+  background: var(--ss-paper, #f4f1ec) !important;
+  border: 1px solid var(--ss-hairline) !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+
+/* The gold radial reads as depth on one card and as smudge on four. */
+.ss-product-single-info > .ss-product-glass-card:not(.ss-product-hero-card)::before,
+.product-single__details-tab.ss-product-glass-card::before {
+  display: none;
+}
+
+/* 2 — Spec table. Label and value rendered at the same size and weight, so the
+   five rows read as a paragraph instead of a table. */
+.product-single__meta-info .meta-item label {
+  margin: 0;
+  font-size: 0.62rem;
+  font-weight: 500;
+  letter-spacing: var(--ss-tracking-eyebrow);
+  text-transform: uppercase;
+  color: var(--ss-ink-faint);
+}
+
+.product-single__meta-info .meta-item span {
+  font-size: 0.95rem;
+  color: var(--ss-ink);
+}
+
+/* 3 — The four commerce facts under the price (amount saved, sale window, stock
+   state, delivery threshold) each arrived in its own shape and colour: red
+   text, grey text, an amber pill and a filled green box, stacked. The wording
+   is untouched; they now share one icon-aligned row shape, and the semantic
+   colour survives as a 2px accent instead of a filled block. */
+.ss-product-hero-card .ss-product-price-note,
+.ss-product-hero-card .ss-product-sale-validity,
+.ss-product-hero-card .ss-stock-badge,
+.ss-product-hero-card .ss-shipping-nudge {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0.3rem 0 0;
+  padding: 0.26rem 0 0.26rem 0.65rem;
+  border: 0;
+  border-left: 2px solid var(--ss-hairline);
+  border-radius: 0;
+  background: transparent;
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.ss-product-hero-card .ss-product-price-note svg,
+.ss-product-hero-card .ss-product-sale-validity svg,
+.ss-product-hero-card .ss-stock-badge svg,
+.ss-product-hero-card .ss-shipping-nudge svg {
+  flex-shrink: 0;
+}
+
+.ss-product-hero-card .ss-product-price-note {
+  font-weight: 600;
+  color: #9b2218;
+  border-left-color: #9b2218;
+}
+
+.ss-product-hero-card .ss-product-sale-validity {
+  color: var(--ss-ink-faint);
+}
+
+.ss-product-hero-card .ss-stock-badge--low {
+  color: #92400e;
+  border-left-color: #b45309;
+}
+
+.ss-product-hero-card .ss-stock-badge--ok {
+  color: #166534;
+  border-left-color: #15803d;
+}
+
+.ss-product-hero-card .ss-shipping-nudge {
+  color: #166534;
+  border-left-color: #15803d;
+}
+
+/* 4 — The two closing links had no rule of their own and sat flush against the
+   trust strip above them. Same zone treatment as the other card sections. */
+.ss-product-hero-card .product-single__addtolinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.1rem;
+  margin-top: 1.1rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--ss-hairline);
+  font-size: 0.8rem;
+}
+
+/* 5 — Detail tabs below 768px. The nav collapses to a single column and the
+   template's active marker is an `::after` underline that spans the full width
+   of a stacked row, so it read as a divider between list items rather than as
+   the selected tab. A left accent says "this one" in a vertical stack. */
+@media (max-width: 767.98px) {
+  .product-single__details-tab .nav-tabs {
+    gap: 0;
+  }
+
+  .product-single__details-tab .nav-tabs .nav-link {
+    padding: 0.62rem 0.8rem;
+    border-left: 2px solid transparent;
+    transition:
+      background-color 0.18s ease,
+      border-color 0.18s ease;
+  }
+
+  .product-single__details-tab .nav-tabs .nav-link.active {
+    border-left-color: var(--ss-gold, #c9a96e);
+    background: rgba(201, 169, 110, 0.08);
+    color: var(--ss-ink);
+  }
+
+  .product-single__details-tab .nav-tabs .nav-link::after {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   PDP gallery — video stage follows the clip
+
+   `.ss-product-gallery__main` is locked to `--ss-product-ratio`, the ratio the
+   product *photography* is shot at (1:1 by default, 2:3 for suit categories),
+   and the desktop block above re-declares it with `!important`. A clip is not
+   shot to that ratio, so a 16:9 video sat in a square stage and the fill showed
+   through above and below it as a black band.
+
+   The stage now takes the clip's measured ratio instead — ProductImageGallery
+   reads videoWidth/videoHeight on loadedmetadata and hands it over as
+   `--ss-video-ratio`. These need `!important` to override line ~590, and they
+   are last in the file so source order settles the tie at equal specificity.
+   ========================================================================== */
+
+.ss-product-gallery__main--video {
+  aspect-ratio: var(--ss-video-ratio, 16 / 9) !important;
+  /* Keeps a 9:16 portrait clip from running the page off the screen. The cap is
+     generous because hitting it is the only case that still letterboxes, and
+     the bars are now page-coloured rather than black. */
+  max-height: 86vh !important;
+  background: var(--ss-product-pad-bg, #fff) !important;
 }

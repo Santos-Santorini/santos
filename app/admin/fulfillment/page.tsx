@@ -48,10 +48,30 @@ type FulfillmentSettings = {
 };
 
 const fieldClass = "rounded-xl border border-slate-200 px-3 py-2 text-sm";
+const hintClass = "text-[11px] leading-snug text-slate-400";
 const actionClass =
   "rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-slate-700";
 const dangerClass =
   "rounded-xl border border-rose-200 px-3 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-rose-700";
+
+const formatRsd = (value: number) =>
+  new Intl.NumberFormat("sr-RS", {
+    style: "currency",
+    currency: "RSD",
+    maximumFractionDigits: 0,
+  }).format(Number(value || 0));
+
+/* The courier inputs used to show nothing but the raw field name, which left
+   the agreed delivery price indistinguishable from the sort order. */
+const SERVICE_TEXT_FIELDS: Array<{ key: keyof DeliveryService; label: string; placeholder: string }> = [
+  { key: "code", label: "Sifra (interno)", placeholder: "CITY EXPRESS" },
+  { key: "name", label: "Naziv koji kupac vidi", placeholder: "City Express" },
+  { key: "description", label: "Opis", placeholder: "Dostava 1-2 radna dana" },
+  { key: "phone", label: "Telefon", placeholder: "+381 11 30 93 000" },
+  { key: "email", label: "Email", placeholder: "podrska@kurir.rs" },
+  { key: "website", label: "Sajt", placeholder: "https://www.cityexpress.rs/" },
+  { key: "trackingUrl", label: "Link za pracenje posiljke", placeholder: "https://www.cityexpress.rs/pracenje" },
+];
 
 const createBrowserId = () => {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -175,6 +195,16 @@ export default function AdminFulfillmentPage() {
     } finally {
       setSaving(false);
     }
+  };
+
+  /* Spelled out under the price box so the admin can see the consequence of
+     the number without opening the storefront. */
+  const describeServicePrice = (price: number, threshold: number) => {
+    if (!(price > 0)) return "Kupac vidi kurira bez iznosa; dostavu naplacujete dogovorom.";
+    if (threshold > 0) {
+      return `Kupac placa ${formatRsd(price)}, besplatno za korpu preko ${formatRsd(threshold)}.`;
+    }
+    return `Kupac placa ${formatRsd(price)} na svaku porudzbinu.`;
   };
 
   const setCopy = (key: string, lang: "sr" | "en", value: string) =>
@@ -308,7 +338,10 @@ export default function AdminFulfillmentPage() {
         <div className="mb-4 flex items-center justify-between gap-3">
           <div>
             <h2 className="text-lg font-semibold text-slate-900">Kurirske sluzbe</h2>
-            <p className="text-sm text-slate-600">Ovo direktno puni izbor u checkout-u.</p>
+            <p className="text-sm text-slate-600">
+              Ovo direktno puni izbor u checkout-u. Dogovorena cena dostave se prikazuje uz kurira i naplacuje
+              u zbiru porudzbine, osim kada korpa predje prag za besplatnu dostavu.
+            </p>
           </div>
           <button onClick={() => setSettings((prev) => ({ ...prev, deliveryServices: [...prev.deliveryServices, emptyService()] }))} className={actionClass}>
             Dodaj kurira
@@ -323,17 +356,34 @@ export default function AdminFulfillmentPage() {
                 </button>
               </div>
               <div className="grid gap-3 md:grid-cols-2">
-                {(["code","name","description","phone","email","website","trackingUrl"] as Array<keyof DeliveryService>).map((field) => (
+                {SERVICE_TEXT_FIELDS.map((field) => (
+                  <label key={`${service.id}-${String(field.key)}`} className="flex flex-col gap-1 text-xs text-slate-600">
+                    {field.label}
+                    <input
+                      value={String(service[field.key] || "")}
+                      onChange={(e) => setSettings((prev) => ({ ...prev, deliveryServices: prev.deliveryServices.map((row, rowIndex) => rowIndex === index ? { ...row, [field.key]: e.target.value } : row) }))}
+                      placeholder={field.placeholder}
+                      className={fieldClass}
+                    />
+                  </label>
+                ))}
+                <label className="flex flex-col gap-1 text-xs text-slate-600">
+                  Dogovorena cena dostave (RSD) — 0 znaci da se cena dogovara telefonom
                   <input
-                    key={`${service.id}-${String(field)}`}
-                    value={String(service[field] || "")}
-                    onChange={(e) => setSettings((prev) => ({ ...prev, deliveryServices: prev.deliveryServices.map((row, rowIndex) => rowIndex === index ? { ...row, [field]: e.target.value } : row) }))}
-                    placeholder={String(field)}
+                    type="number"
+                    min={0}
+                    step={10}
+                    value={service.price}
+                    onChange={(e) => setSettings((prev) => ({ ...prev, deliveryServices: prev.deliveryServices.map((row, rowIndex) => rowIndex === index ? { ...row, price: Math.max(0, Number(e.target.value || 0)) } : row) }))}
+                    placeholder="420"
                     className={fieldClass}
                   />
-                ))}
-                <input type="number" value={service.price} onChange={(e) => setSettings((prev) => ({ ...prev, deliveryServices: prev.deliveryServices.map((row, rowIndex) => rowIndex === index ? { ...row, price: Number(e.target.value || 0) } : row) }))} placeholder="price" className={fieldClass} />
-                <input type="number" value={service.sortOrder} onChange={(e) => setSettings((prev) => ({ ...prev, deliveryServices: prev.deliveryServices.map((row, rowIndex) => rowIndex === index ? { ...row, sortOrder: Number(e.target.value || 0) } : row) }))} placeholder="sortOrder" className={fieldClass} />
+                  <span className={hintClass}>{describeServicePrice(service.price, settings.freeDeliveryThreshold)}</span>
+                </label>
+                <label className="flex flex-col gap-1 text-xs text-slate-600">
+                  Redosled prikaza (manji broj je prvi)
+                  <input type="number" value={service.sortOrder} onChange={(e) => setSettings((prev) => ({ ...prev, deliveryServices: prev.deliveryServices.map((row, rowIndex) => rowIndex === index ? { ...row, sortOrder: Number(e.target.value || 0) } : row) }))} placeholder="0" className={fieldClass} />
+                </label>
                 <label className="inline-flex items-center gap-2 text-sm">
                   <input type="checkbox" checked={service.isActive} onChange={(e) => setSettings((prev) => ({ ...prev, deliveryServices: prev.deliveryServices.map((row, rowIndex) => rowIndex === index ? { ...row, isActive: e.target.checked } : row) }))} />
                   Aktivna u checkout-u

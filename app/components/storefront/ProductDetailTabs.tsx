@@ -82,7 +82,14 @@ export default function ProductDetailTabs({
   return (
     <div className="product-single__details-tab ss-product-glass-card">
       <ul className="nav nav-tabs" role="tablist">
-        {hasWashCare ? <li className="nav-item" role="presentation">
+        {/* The description is the product's main copy and the tab it lives in is
+            the one that opens by default, so its button is always offered. It
+            used to be gated on `hasWashCare`, which hid the button on every
+            product without wash-care symbols while the pane below still
+            rendered: no tab looked active, and once the customer clicked away
+            there was no way back to the description. The gate belongs on the
+            wash-care tab, whose pane is the one that can actually be empty. */}
+        <li className="nav-item" role="presentation">
           <button
             type="button"
             className={`nav-link nav-link_underscore ${tab === "description" ? "active" : ""}`}
@@ -90,7 +97,7 @@ export default function ProductDetailTabs({
           >
             {isEn ? "Description" : "Opis"}
           </button>
-        </li> : null}
+        </li>
         <li className="nav-item" role="presentation">
           <button
             type="button"
@@ -100,15 +107,17 @@ export default function ProductDetailTabs({
             {isEn ? "Declaration" : "Deklaracija"}
           </button>
         </li>
-        <li className="nav-item" role="presentation">
-          <button
-            type="button"
-            className={`nav-link nav-link_underscore ${tab === "care" ? "active" : ""}`}
-            onClick={() => setTab("care")}
-          >
-            {isEn ? "Wash care" : "Odrzavanje"}
-          </button>
-        </li>
+        {hasWashCare ? (
+          <li className="nav-item" role="presentation">
+            <button
+              type="button"
+              className={`nav-link nav-link_underscore ${tab === "care" ? "active" : ""}`}
+              onClick={() => setTab("care")}
+            >
+              {isEn ? "Wash care" : "Odrzavanje"}
+            </button>
+          </li>
+        ) : null}
       </ul>
 
       <div className="tab-content">

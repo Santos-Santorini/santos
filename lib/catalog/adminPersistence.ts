@@ -19,6 +19,8 @@ const ADMIN_RAW_KEYS = [
   "landing",
   "media",
   "declaration",
+  "countryOfOrigin",
+  "importer",
   "packageWeightKg",
   "washCareIcons",
   "seo",

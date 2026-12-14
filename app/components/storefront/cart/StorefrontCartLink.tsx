@@ -5,9 +5,12 @@ import { useOptionalCart } from "@/app/components/storefront/cart/StorefrontCart
 export default function StorefrontCartLink({
   className,
   ariaLabel,
+  textLabel,
 }: {
   className?: string;
   ariaLabel?: string;
+  /** Renders "Label (n)" as plain text instead of the bag icon with a badge. */
+  textLabel?: string;
 }) {
   const cart = useOptionalCart();
   const itemCount = cart?.itemCount || 0;
@@ -25,6 +28,9 @@ export default function StorefrontCartLink({
         window.location.assign("/cart");
       }}
     >
+      {textLabel ? (
+        <span className="ss-cart-trigger-btn__text">{`${textLabel} (${itemCount > 99 ? "99+" : itemCount})`}</span>
+      ) : (
       <span className="ss-cart-trigger-btn__inner">
         <svg
           width="21"
@@ -46,6 +52,7 @@ export default function StorefrontCartLink({
           </span>
         ) : null}
       </span>
+      )}
     </button>
   );
 }

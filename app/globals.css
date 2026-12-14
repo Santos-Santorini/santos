@@ -5,7 +5,15 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
-  --font-display: var(--font-playfair-display), "Times New Roman", serif;
+  /* Montserrat is the site's only family, headings included.
+     `--font-playfair-display` keeps its name on purpose: 15 font-family
+     declarations across storefront-base/santos-lux/santos-theme read it
+     directly, so pointing it at Montserrat here retires the serif everywhere
+     at once instead of rewriting each of them. Playfair is no longer loaded in
+     app/layout.tsx; if the admin font picker selects it again, buildGoogleFontUrls
+     fetches it from Google Fonts on its own. */
+  --font-playfair-display: var(--font-montserrat), "Montserrat", Arial, Helvetica, sans-serif;
+  --font-display: var(--font-montserrat), "Montserrat", Arial, Helvetica, sans-serif;
   --ss-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ss-ease-smooth: cubic-bezier(0.33, 1, 0.68, 1);
   --ss-dur-fast: 0.16s;

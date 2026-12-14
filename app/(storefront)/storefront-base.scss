@@ -2572,6 +2572,13 @@
   color: #9b2218;
 }
 
+.ss-product-sale-validity {
+  margin: 0.3rem 0 0;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: #6b7280;
+}
+
 .ss-shop-pagination {
   display: grid;
   justify-items: center;
@@ -3469,8 +3476,13 @@
   width: 100%;
   height: 100%;
   border: 0;
-  background: #050816;
+  /* Was #050816. The stage now takes the clip's own ratio, so the fill is only
+     ever seen when max-height caps a tall portrait clip — and then it should
+     read as page, not as a black slab. `contain` stays: it guarantees the clip
+     is never cropped if the measured ratio is off by a hair. */
+  background: transparent;
   object-fit: contain;
+  display: block;
 }
 
 .ss-product-gallery__thumbs {
@@ -3764,11 +3776,6 @@ body.mobile-menu-opened {
   background:
     linear-gradient(145deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.16)),
     rgba(11, 16, 26, 0.26);
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  box-shadow:
-    0 12px 26px rgba(8, 11, 18, 0.12),
-    inset 0 1px 0 rgba(255, 255, 255, 0.4);
-  backdrop-filter: blur(16px);
 }
 
 .ss-lang-switch__button {
@@ -6142,6 +6149,157 @@ body.mobile-menu-opened {
 
 .ss-size-guide-table tbody tr:last-child td {
   border-bottom: 0;
+}
+
+/* Hand-off from the product dialog to /vodic-za-velicine. The dialog kept the
+   measurement drawing; everything from "Kako da odredite velicinu" down is on
+   the page, so this block is what replaces it. */
+.ss-size-guide-modal__handoff {
+  display: grid;
+  gap: 0.9rem;
+  justify-items: start;
+  padding: 1rem;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
+.ss-size-guide-modal__handoff p {
+  margin: 0;
+  color: #475569;
+  line-height: 1.72;
+}
+
+.ss-size-guide-modal__handoff-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 1.4rem;
+  border-radius: 4px;
+  background: #111827;
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: background 0.2s;
+
+  &:hover,
+  &:focus-visible {
+    background: #374151;
+    color: #fff;
+  }
+
+  svg {
+    flex: 0 0 auto;
+  }
+}
+
+/* Standalone size guide page. Reuses the table, bullet and recommender rules
+   above so the page and the dialog stay one visual system. */
+.ss-size-guide-page {
+  max-width: 980px;
+}
+
+.ss-size-guide-page__breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #94a3b8;
+
+  a {
+    color: #475569;
+    text-decoration: none;
+
+    &:hover {
+      color: #111827;
+    }
+  }
+}
+
+.ss-size-guide-page__head {
+  margin-bottom: 2rem;
+}
+
+.ss-size-guide-page__eyebrow {
+  margin: 0 0 0.6rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #94a3b8;
+}
+
+.ss-size-guide-page__title {
+  margin: 0 0 0.85rem;
+  font-size: clamp(1.6rem, 3.4vw, 2.3rem);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #0f172a;
+}
+
+.ss-size-guide-page__intro {
+  margin: 0;
+  max-width: 68ch;
+  color: #475569;
+  line-height: 1.72;
+}
+
+.ss-size-guide-page__product-note {
+  margin: 0.9rem 0 0;
+  font-size: 0.88rem;
+  color: #64748b;
+
+  a {
+    color: #111827;
+    font-weight: 600;
+  }
+}
+
+.ss-size-guide-page__body {
+  display: grid;
+  gap: 1.5rem;
+  min-width: 0;
+}
+
+.ss-size-guide-page__footer-cta {
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem;
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  border-radius: 1.35rem;
+  background: linear-gradient(180deg, #fff, #f8fafc);
+
+  p {
+    margin: 0;
+    max-width: 68ch;
+    color: #475569;
+    line-height: 1.72;
+  }
+}
+
+.ss-size-guide-page__footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.ss-size-guide-page .ss-size-guide-table-card__head h2 {
+  margin: 0;
+  font-size: 1rem;
+  color: #0f172a;
+}
+
+@media (max-width: 575.98px) {
+  .ss-size-guide-page__footer-actions .btn {
+    width: 100%;
+  }
 }
 
 .ss-care-strip {

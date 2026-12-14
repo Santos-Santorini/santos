@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { CSSProperties } from "react";
 import { AnimatePresence, m } from "framer-motion";
 import useAnimationBudget from "@/app/components/motion/useAnimationBudget";
 import StorefrontSmartImage from "@/app/components/storefront/StorefrontSmartImage";
@@ -112,6 +113,21 @@ export default function ProductImageGallery({ images, name, videoUrl, media }: P
   const activeItem = activeGallery[Math.min(activeIndex, Math.max(activeGallery.length - 1, 0))] || activeGallery[0];
 
   const imageItems = activeGallery.filter((item) => item.kind === "image");
+
+  /* A clip carries its own shape. The stage is locked to `--ss-product-ratio`,
+     which is the *photography* ratio (1:1 by default, 2:3 for suits), so a
+     landscape clip was boxed into a square and `object-fit: contain` padded it
+     with the near-black fill above and below. Measuring the real ratio lets the
+     stage follow the clip instead. Keyed by src so a gallery with two clips
+     does not reuse the first one's shape.
+
+     16:9 is the opening guess: YouTube is always 16:9 and keeps it, since a
+     cross-origin iframe exposes no intrinsic size; a file corrects itself on
+     loadedmetadata, which fires early because the element preloads. */
+  const [videoRatios, setVideoRatios] = useState<Record<string, number>>({});
+
+  const activeVideoRatio =
+    activeItem?.kind === "video" ? videoRatios[activeItem.src] ?? 16 / 9 : null;
 
   useEffect(() => {
     setActiveIndex((current) => Math.min(current, Math.max(activeGallery.length - 1, 0)));
@@ -308,7 +324,14 @@ export default function ProductImageGallery({ images, name, videoUrl, media }: P
   return (
     <div className="ss-product-gallery">
       <div
-        className="ss-product-gallery__main"
+        className={`ss-product-gallery__main${
+          activeItem.kind === "video" ? " ss-product-gallery__main--video" : ""
+        }`}
+        style={
+          activeVideoRatio
+            ? ({ "--ss-video-ratio": String(activeVideoRatio) } as CSSProperties)
+            : undefined
+        }
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
@@ -375,6 +398,13 @@ export default function ProductImageGallery({ images, name, videoUrl, media }: P
                 preload="auto"
                 className="ss-product-gallery__main-video"
                 poster={activeItem.thumbnail || undefined}
+                onLoadedMetadata={(event) => {
+                  const el = event.currentTarget;
+                  if (!(el.videoWidth > 0) || !(el.videoHeight > 0)) return;
+                  const ratio = el.videoWidth / el.videoHeight;
+                  const src = activeItem.src;
+                  setVideoRatios((prev) => (prev[src] === ratio ? prev : { ...prev, [src]: ratio }));
+                }}
               />
             )}
           </m.div>

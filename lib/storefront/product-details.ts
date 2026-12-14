@@ -556,6 +556,23 @@ export const getProductMaterial = (
     : "Detalji materijala potvrdjeni su na originalnoj deklaraciji proizvoda.";
 };
 
+/** Stock the storefront credits a variant with. The warehouse figure stands in
+ *  for the aggregate total, which the legacy import leaves at 0 on plenty of
+ *  rows that do have stock. */
+export const getCatalogVariantStock = (variant: CatalogProductView) =>
+  Math.max(
+    0,
+    Math.floor(
+      Number(variant.stockTotal || 0) > 0
+        ? Number(variant.stockTotal || 0)
+        : Number(variant.stockWarehouse1 || 0),
+    ),
+  );
+
+/** Whether a customer can actually buy this exact variant right now. */
+export const isCatalogVariantOrderable = (variant: CatalogProductView) =>
+  getCatalogVariantStock(variant) > 0 && variant.isActive && variant.isExported;
+
 export const getProductSizeOptions = (
   currentProduct: CatalogProductView,
   variants: CatalogProductView[],
@@ -569,8 +586,6 @@ export const getProductSizeOptions = (
         variant.images.some((img) => String(img || "").trim().length > 0)) ||
         String(variant.coverImage || "").trim().length > 0,
     );
-  const isVariantOrderable = (variant: CatalogProductView, stock: number) =>
-    stock > 0 && variant.isActive && variant.isExported;
 
   const shouldUseVariantForSize = (
     existing: ProductSizeOption,
@@ -588,15 +603,8 @@ export const getProductSizeOptions = (
   };
 
   for (const variant of variants) {
-    const stock = Math.max(
-      0,
-      Math.floor(
-        Number(variant.stockTotal || 0) > 0
-          ? Number(variant.stockTotal || 0)
-          : Number(variant.stockWarehouse1 || 0),
-      ),
-    );
-    const inStock = isVariantOrderable(variant, stock);
+    const stock = getCatalogVariantStock(variant);
+    const inStock = isCatalogVariantOrderable(variant);
     const sizes = getDisplaySizesForVariant(variant, dominantKind);
 
     if (!sizes.length) continue;
@@ -635,19 +643,11 @@ export const getProductSizeOptions = (
   if (!map.size) {
     for (const size of getDisplaySizesForVariant(currentProduct, dominantKind)) {
       const key = normalizeKey(size);
-      const stock = Math.max(
-        0,
-        Math.floor(
-          Number(currentProduct.stockTotal || 0) > 0
-            ? Number(currentProduct.stockTotal || 0)
-            : Number(currentProduct.stockWarehouse1 || 0),
-        ),
-      );
       map.set(key, {
         label: size,
         legacyId: currentProduct.legacyId,
-        stock,
-        inStock: isVariantOrderable(currentProduct, stock),
+        stock: getCatalogVariantStock(currentProduct),
+        inStock: isCatalogVariantOrderable(currentProduct),
       });
     }
   }
@@ -655,6 +655,44 @@ export const getProductSizeOptions = (
   return Array.from(map.values()).sort((left, right) =>
     compareSizes(left.label, right.label),
   );
+};
+
+/**
+ * The size row the detail page prices, carts and highlights.
+ *
+ * Only an explicit pick — `?size=`, the product's own row, or the `/size` route —
+ * may move the page onto another variant. Falling back to "the first size still
+ * in stock" is right only when THIS product cannot be bought, so a sold-out
+ * variant still quotes a real price; when it can be bought it stays the one
+ * priced, and the caller's `?? product` keeps it.
+ *
+ * Returning a sibling for an orderable product is what broke promotions: a
+ * variant whose `attributes.size` went missing never appears in `sizeOptions`,
+ * so the generic fallback quoted the sibling's price on this product's page,
+ * hid this product's active promotion, and carted the sibling's legacyId.
+ */
+export const resolveSelectedSizeOption = (
+  product: CatalogProductView,
+  sizeOptions: ProductSizeOption[],
+  requested?: { requestedSize?: string | null; routeSize?: string | null },
+): ProductSizeOption | null => {
+  const byLabel = (label: string | null | undefined) => {
+    if (!label) return null;
+    const match = sizeOptions.find(
+      (option) => option.label.toLowerCase() === label.toLowerCase(),
+    );
+    return match?.inStock ? match : null;
+  };
+
+  const explicit =
+    byLabel(requested?.requestedSize) ||
+    sizeOptions.find((option) => option.legacyId === product.legacyId && option.inStock) ||
+    byLabel(requested?.routeSize) ||
+    null;
+  if (explicit) return explicit;
+
+  if (isCatalogVariantOrderable(product)) return null;
+  return sizeOptions.find((option) => option.inStock) || null;
 };
 
 export const getSelectedProductSize = (product: CatalogProductView) =>
@@ -786,6 +824,50 @@ export const getProductSizeGuide = async (
   };
 };
 
+/**
+ * Group order used by the standalone size guide page, so the tables read the
+ * way a customer shops rather than in whatever order the admin saved them.
+ */
+const SIZE_GUIDE_GROUP_ORDER: SizeGuideGroup[] = ["blazer", "trousers", "shirt", "shoes"];
+
+/**
+ * The size guide with no product in hand: every table the admin maintains, for
+ * the standalone /vodic-za-velicine page reached without a `proizvod` query.
+ * Shaped like a product guide so the page renders one component tree either
+ * way.
+ */
+export const getGeneralSizeGuide = async (
+  lang: StorefrontLanguage,
+): Promise<ProductSizeGuide> => {
+  const settings = await getSizeGuideSettings();
+  const tables = [...settings.tables].sort((a, b) => {
+    const left = SIZE_GUIDE_GROUP_ORDER.indexOf(a.group);
+    const right = SIZE_GUIDE_GROUP_ORDER.indexOf(b.group);
+    return (left < 0 ? SIZE_GUIDE_GROUP_ORDER.length : left) - (right < 0 ? SIZE_GUIDE_GROUP_ORDER.length : right);
+  });
+
+  return {
+    title: lang === "en" ? "How to determine your size" : "Kako da odredite velicinu",
+    intro:
+      lang === "en"
+        ? "Measure a garment you already wear comfortably and compare it with the tables below, or enter your measurements and let the calculator suggest a size."
+        : "Izmerite komad koji vec nosite bez problema i uporedite ga sa tabelama ispod, ili unesite svoje mere pa ce vam kalkulator predloziti velicinu.",
+    /* No product means no numeric-size signal to read, and the tailored wording
+       is the one that fits a page listing jackets, trousers and shirts. */
+    bullets: getSizeGuideBullets(lang, true),
+    buttonLabel: lang === "en" ? "Determine size" : "Odredite velicinu",
+    modalTitle: lang === "en" ? "Size guide" : "Tabela velicina",
+    imageSrc: settings.imageSrc,
+    imageAlt: settings.imageAlt,
+    tables,
+    fallbackNote: null,
+    customText: null,
+    /* The calculator reads chest and waist, which only a garment table can
+       answer — the same rule the product guide applies. */
+    showRecommender: tables.some((table) => table.group !== "shoes"),
+  };
+};
+
 export const getProductDeclaration = (
   product: CatalogProductView,
   lang: StorefrontLanguage,
@@ -809,6 +891,13 @@ export const getProductDeclaration = (
     ]
       .map((value) => (typeof value === "string" ? value.trim() : ""))
       .find(Boolean) || null;
+  /* Optional, and deliberately without a default: a product Santos makes itself
+     has no importer, so an empty value drops the row instead of printing a
+     placeholder that would read as a legal claim. */
+  const importer =
+    [product.rawPayload?.importer, product.rawPayload?.uvoznik]
+      .map((value) => (typeof value === "string" ? value.trim() : ""))
+      .find(Boolean) || null;
 
   if (lang === "en") {
     const fields: ProductDetailField[] = [
@@ -821,6 +910,7 @@ export const getProductDeclaration = (
         value: countryOfOrigin || "Serbia",
       },
     ];
+    if (importer) fields.push({ label: "Importer", value: importer });
     if (customDeclaration) fields.push({ label: "Note", value: customDeclaration });
     return fields;
   }
@@ -835,6 +925,7 @@ export const getProductDeclaration = (
       value: countryOfOrigin || "Srbija",
     },
   ];
+  if (importer) fields.push({ label: "Uvoznik", value: importer });
   if (customDeclaration) fields.push({ label: "Napomena", value: customDeclaration });
   return fields;
 };

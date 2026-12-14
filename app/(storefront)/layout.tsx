@@ -17,6 +17,8 @@ import "./santos-theme.scss";
 // Loaded last on purpose — the lux layer restates the design on top of the
 // purchased template rather than editing 9k lines of it in place.
 import "./santos-lux.scss";
+// Homepage header + hero concept; scoped to the landing page, loaded last.
+import "./home-concept.scss";
 
 export default async function StorefrontLayout({ children }: { children: ReactNode }) {
   const [popupSettings, fontSettings, fontLibrary] = await Promise.all([

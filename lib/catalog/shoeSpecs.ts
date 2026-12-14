@@ -145,6 +145,38 @@ export const getShoeSpec = (rawPayload: Record<string, unknown> | null | undefin
 export const shoeSizeLabels = (spec: ShoeSpec | null): string[] =>
   spec ? spec.sizes.map((entry) => entry.size) : [];
 
+/**
+ * What `attributes.size` must become after an admin save.
+ *
+ * `attributes.size` is the only place the storefront reads sizes from, and for
+ * clothing it is owned by the mOffice import, which ships one row per size. The
+ * admin editor sends `shoe: null` on every non-footwear save, so mirroring that
+ * empty ladder used to wipe those sizes: the product then dropped out of its own
+ * size picker and the detail page silently priced a sibling variant instead —
+ * carrying that sibling's price, and losing this product's active promotion.
+ * Only a real shoe ladder may own `attributes.size`.
+ */
+export const resolveSizeAttributeAfterSave = (
+  currentAttributes: Record<string, unknown> | null | undefined,
+  shoe: ShoeSpec | null | undefined,
+  hadShoeSpec: boolean,
+): Record<string, unknown> => {
+  const current = { ...(currentAttributes || {}) };
+  // Field absent from the patch: the save is not about sizes at all.
+  if (shoe === undefined) return current;
+
+  if (shoe) {
+    const labels = shoeSizeLabels(shoe);
+    if (labels.length > 0) current.size = labels;
+    else delete current.size;
+    return current;
+  }
+
+  // Footwear → clothing: ladder-derived numbers no longer describe the product.
+  if (hadShoeSpec) delete current.size;
+  return current;
+};
+
 /** Sum of per-number stock — what the product-level stock field should hold. */
 export const shoeTotalStock = (spec: ShoeSpec | null): number =>
   spec ? spec.sizes.reduce((acc, entry) => acc + entry.stock, 0) : 0;

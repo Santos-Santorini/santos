@@ -26,6 +26,7 @@ const STATIC_ROUTES = [
   "/isporuka",
   "/uslovi_koriscenja_kolacica",
   "/nacinplacanja",
+  "/vodic-za-velicine",
   "/poslovne-uniforme",
   "/prodajna-mesta",
   "/custom-suits",

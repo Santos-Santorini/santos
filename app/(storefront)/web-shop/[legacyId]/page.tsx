@@ -45,6 +45,7 @@ import { getSiteContent } from "@/lib/storefront/siteContent";
 import type { StorefrontLanguage } from "@/lib/storefront/language";
 import {
   getCatalogProductImageSources,
+  getCatalogVariantStock,
   getPreferredCatalogProductForDisplay,
   getLocalizedCatalogDescription,
   getLocalizedCatalogProductName,
@@ -56,6 +57,7 @@ import {
   getProductSizeOptions,
   getProductWashCare,
   getSelectedProductSize,
+  resolveSelectedSizeOption,
 } from "@/lib/storefront/product-details";
 import {
   ORGANIZATION_JSONLD_ID,
@@ -79,6 +81,43 @@ const getDiscountPercent = (priceGross: number, priceFinalGross: number) => {
   const finalGross = Number(priceFinalGross || 0);
   if (gross <= 0 || gross <= finalGross) return 0;
   return Math.round(((gross - finalGross) / gross) * 100);
+};
+
+const formatSaleDate = (value: string, isEn: boolean) => {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return new Intl.DateTimeFormat(isEn ? "en-GB" : "sr-RS", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(date);
+};
+
+/**
+ * Human label for how long an active promotion runs. Only timed promo rules
+ * carry dates — a manual price override on the product has none, so this
+ * returns null for it and the line below the price is simply not rendered.
+ */
+const buildSaleValidityLabel = (
+  rawPayload: Record<string, unknown> | null | undefined,
+  isEn: boolean,
+): string | null => {
+  const promo = rawPayload && typeof rawPayload.activePromotion === "object"
+    ? (rawPayload.activePromotion as Record<string, unknown>)
+    : null;
+  if (!promo) return null;
+
+  const from = typeof promo.startAt === "string" ? formatSaleDate(promo.startAt, isEn) : null;
+  const to = typeof promo.endAt === "string" ? formatSaleDate(promo.endAt, isEn) : null;
+  if (!from && !to) return null;
+
+  if (from && to) {
+    return isEn ? `Sale valid from ${from} to ${to}` : `Akcija važi od ${from} do ${to}`;
+  }
+  if (to) {
+    return isEn ? `Sale valid until ${to}` : `Akcija važi do ${to}`;
+  }
+  return isEn ? `Sale valid from ${from}` : `Akcija važi od ${from}`;
 };
 
 const stripHtml = (value: string | null) =>
@@ -437,17 +476,10 @@ export default async function WebShopProductPage({
   const productVideoUrl = displayProduct.videoUrl || product.videoUrl || null;
   const orderedMedia = resolveProductMediaOrder(gallery, productVideoUrl, product.mediaOrder);
   const sizeOptions = getProductSizeOptions(product, sizeVariants);
-  const findRequestedSizeOption = () => {
-    if (!requestedSize) return null;
-    const matching = sizeOptions.find((option) => option.label.toLowerCase() === requestedSize.toLowerCase());
-    return matching?.inStock ? matching : null;
-  };
-  const selectedSizeOption =
-    findRequestedSizeOption() ||
-    sizeOptions.find((option) => option.legacyId === product.legacyId && option.inStock) ||
-    (routeSize ? sizeOptions.find((option) => option.label.toLowerCase() === routeSize.toLowerCase() && option.inStock) : null) ||
-    sizeOptions.find((option) => option.inStock) ||
-    null;
+  const selectedSizeOption = resolveSelectedSizeOption(product, sizeOptions, {
+    requestedSize,
+    routeSize,
+  });
   const selectedSize = selectedSizeOption?.label || null;
   const selectedProduct =
     (selectedSizeOption
@@ -485,12 +517,11 @@ export default async function WebShopProductPage({
     resolveSelectedVariantPrice(selectedProduct, product, variants);
   const discountAmount = Math.max(0, displayPriceGross - displayPriceFinalGross);
   const discountPercent = calcDiscountPercent(displayPriceGross, displayPriceFinalGross);
+  // Only timed promo rules carry a validity window; a manual price override has none.
+  const saleValidityLabel = buildSaleValidityLabel(product.rawPayload, isEn);
   const stockValue = selectedSizeOption
     ? selectedSizeOption.stock
-    : Math.max(
-        0,
-        Math.floor(selectedProduct.stockTotal > 0 ? selectedProduct.stockTotal : selectedProduct.stockWarehouse1),
-      );
+    : getCatalogVariantStock(selectedProduct);
   const categoryLabel =
     product.categories[0]?.path.join(" / ") ||
     (isEn ? "Santos selection" : "Santos izbor");
@@ -696,6 +727,9 @@ export default async function WebShopProductPage({
                     {isEn ? "You save" : "Stedite"} {formatRsd(discountAmount)} ({discountPercent}%)
                   </p>
                 ) : null}
+                {discountPercent > 0 && displayPriceFinalGross > 0 && !businessUniform && saleValidityLabel ? (
+                  <p className="ss-product-sale-validity">{saleValidityLabel}</p>
+                ) : null}
                 {!businessUniform && stockValue > 0 && stockValue <= 5 ? (
                   <p className="ss-stock-badge ss-stock-badge--low mt-2">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -785,7 +819,7 @@ export default async function WebShopProductPage({
                     that no longer exists. */}
                 {sizeGuide ? (
                   <div className="ss-product-size-guide-row">
-                    <ProductSizeGuideButton lang={lang} sizeGuide={sizeGuide} />
+                    <ProductSizeGuideButton lang={lang} sizeGuide={sizeGuide} productLegacyId={product.legacyId} />
                     <p className="ss-product-size-guide-row__copy">
                       {sizeGuide.customText
                         ? isEn

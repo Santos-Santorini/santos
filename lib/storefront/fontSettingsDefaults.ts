@@ -21,12 +21,15 @@ export type FontSettingsShape = {
   letterSpacingBase: string;
 };
 
+/* Montserrat for both roles: the brand runs one family, headings included.
+   The display slot is kept as a separate setting so the admin can still put a
+   second family on headings — it just no longer defaults to a serif. */
 export const DEFAULT_FONT_SETTINGS: FontSettingsShape = {
   updatedAt: null,
   bodyFontId: "montserrat",
-  displayFontId: "playfair-display",
+  displayFontId: "montserrat",
   bodyFont: "Montserrat",
-  displayFont: "Playfair Display",
+  displayFont: "Montserrat",
   bodyFontWeight: "400",
   displayFontWeight: "700",
   letterSpacingBase: "0",

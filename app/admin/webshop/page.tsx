@@ -38,6 +38,7 @@ import {
   buildAdminCommercePatch,
   persistUploadedProductVideo,
 } from "@/lib/catalog/productMediaUpload";
+import { COUNTRIES_OF_ORIGIN } from "@/lib/catalog/countriesOfOrigin";
 import { optimizeProductVideo } from "@/lib/catalog/optimizeProductVideo";
 import { resolveProductMediaOrder, type ProductMediaItem } from "@/lib/catalog/productMediaOrder";
 import { supabaseClient } from "@/lib/supabase/client";
@@ -95,6 +96,8 @@ type ProductDraft = {
   description: string;
   specification: string;
   declaration: string;
+  countryOfOrigin: string;
+  importer: string;
   washCareIcons: WashCareSymbolKey[];
   seoTitle: string;
   metaDescription: string;
@@ -759,6 +762,12 @@ const toDraft = (item: CatalogProduct): ProductDraft => {
       typeof item.rawPayload?.declaration === "string"
         ? item.rawPayload.declaration
         : "",
+    countryOfOrigin:
+      typeof item.rawPayload?.countryOfOrigin === "string"
+        ? item.rawPayload.countryOfOrigin
+        : "",
+    importer:
+      typeof item.rawPayload?.importer === "string" ? item.rawPayload.importer : "",
     packageWeightKg:
       Number(item.rawPayload?.packageWeightKg) > 0 ? String(item.rawPayload?.packageWeightKg) : "",
     washCareIcons,
@@ -2033,6 +2042,8 @@ export default function AdminWebshopPage() {
           description: draft.description.trim() || null,
           specification: draft.specification.trim() || null,
           declaration: draft.declaration.trim() || null,
+          countryOfOrigin: draft.countryOfOrigin.trim() || null,
+          importer: draft.importer.trim() || null,
           packageWeightKg: toNumberOrNull(draft.packageWeightKg),
           washCareIcons: draft.washCareIcons,
           ...commercePatch,
@@ -4787,6 +4798,35 @@ export default function AdminWebshopPage() {
                 <textarea value={drafts[currentEditorItem.legacyId]?.declaration || ""} onChange={(e) => updateDraft(currentEditorItem.legacyId, { declaration: e.target.value })} rows={2} placeholder="Dodatna napomena koja se prikazuje u tabeli deklaracije na sajtu..." className="rounded-xl border border-slate-200 px-3 py-2 text-sm" />
               </label>
               <label className="flex flex-col gap-1">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Zemlja porekla</span>
+                <input
+                  value={drafts[currentEditorItem.legacyId]?.countryOfOrigin || ""}
+                  onChange={(e) => updateDraft(currentEditorItem.legacyId, { countryOfOrigin: e.target.value })}
+                  list="country-of-origin-options"
+                  placeholder="Srbija"
+                  className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                />
+                <datalist id="country-of-origin-options">
+                  {COUNTRIES_OF_ORIGIN.map((country) => (
+                    <option key={country} value={country} />
+                  ))}
+                </datalist>
+                <span className="text-[11px] text-slate-500">Prikazuje se u tabeli deklaracije na stranici proizvoda. Prazno = &quot;Srbija&quot;. Vazi za sve velicine istog SKU-a.</span>
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Uvoznik (opciono)</span>
+                <input
+                  value={drafts[currentEditorItem.legacyId]?.importer || ""}
+                  onChange={(e) => updateDraft(currentEditorItem.legacyId, { importer: e.target.value })}
+                  placeholder="npr. Santos doo, Beograd"
+                  className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                />
+                <span className="text-[11px] text-slate-500">
+                  Upisuje se rucno. Prikazuje se u tabeli deklaracije na stranici proizvoda. Prazno =
+                  red se uopste ne prikazuje. Vazi za sve velicine istog SKU-a.
+                </span>
+              </label>
+              <label className="flex flex-col gap-1">
                 <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Tezina pakovanja (kg) — interno</span>
                 <input
                   value={drafts[currentEditorItem.legacyId]?.packageWeightKg || ""}
@@ -4800,7 +4840,7 @@ export default function AdminWebshopPage() {
               {/* Say it where the shared fields are: the editor edits one size,
                   and the client had no way to know which fields carry over. */}
               <p className="rounded-xl bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
-                Naziv, opis, specifikacija, brend, deklaracija, SEO, wash care, video i tezina se cuvaju za{" "}
+                Naziv, opis, specifikacija, brend, deklaracija, zemlja porekla, uvoznik, SEO, wash care, video i tezina se cuvaju za{" "}
                 <strong>sve velicine istog SKU-a</strong> — ne mora se unositi po velicini. Cena, lager, EAN i
                 aktivan/izvezen ostaju po velicini.
               </p>

@@ -283,7 +283,7 @@ export default function StorefrontHeaderClient({
   // readability on that dark background. On all other pages (contrast or non-home) the
   // header is always on a light background, so use the standard dark logo.
   const shouldUseDarkLogo = isHome && !isContrast && !isScrolled;
-  const desktopLogoSrc = shouldUseDarkLogo ? "/img/logo-header-dark.png" : "/img/logo-header.png";
+  const desktopLogoSrc = shouldUseDarkLogo || desktopFloating ? "/img/logo-header-dark.png" : "/img/logo-header.png";
   const mobileLogoSrc = shouldUseDarkLogo ? "/img/logo-header-dark-mobile.png" : "/img/logo-header-mobile.png";
   const shopMenuLinks: Array<{ href: string; label: string; isChild?: boolean }> = [
     { href: "/web-shop", label: isEn ? "All products" : "Svi proizvodi" },
@@ -516,6 +516,18 @@ export default function StorefrontHeaderClient({
               </ul>
             </nav>
 
+            {desktopFloating ? (
+              <div className="header-tools ss-concept-tools">
+                <StorefrontLanguageSwitcher lang={lang} className="ss-concept-tools__lang" />
+                <Link href={withLang(authUser ? "/nalog" : "/nalog/prijava")} className="ss-concept-tools__link">
+                  {isEn ? "Account" : "Nalog"}
+                </Link>
+                <Link href={withLang("/kontakt")} className="ss-concept-tools__link">
+                  {isEn ? "Contact" : "Kontakt"}
+                </Link>
+                <StorefrontCartLink className="ss-concept-tools__link" ariaLabel={isEn ? "Cart" : "Korpa"} textLabel={isEn ? "Cart" : "Korpa"} />
+              </div>
+            ) : (
             <div className="header-tools ss-header-tools d-flex align-items-center">
               {headerSocialItems.length ? (
                 <div className="ss-header-socials d-none d-xxl-inline-flex" aria-label={isEn ? "Social links" : "Drustvene mreze"}>
@@ -568,6 +580,7 @@ export default function StorefrontHeaderClient({
 
               <StorefrontLanguageSwitcher lang={lang} className="d-none d-md-inline-flex ss-header-lang" />
             </div>
+            )}
           </div>
         </div>
       </header>
